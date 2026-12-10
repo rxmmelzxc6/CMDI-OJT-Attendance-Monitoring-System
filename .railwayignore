@@ -1,0 +1,7 @@
+__pycache__/
+_pycache_/
+*.pyc
+backup-before-hashing-*.json
+cmdi_ojt.db
+secret.key
+*.pptx

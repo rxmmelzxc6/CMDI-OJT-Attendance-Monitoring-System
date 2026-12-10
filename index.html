@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CMDI-OJT — Student Intern Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cmdi: {
+              navy: '#0F294A',
+              navyLight: '#1B3D6B',
+              emerald: '#059669',
+              emeraldSoft: '#ECFDF5',
+              canvas: '#F8FAFC',
+              border: '#E2E8F0',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .view-enter {
+      animation: fadeSlideUp 0.24s ease-out forwards;
+    }
+    @keyframes securityPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.28);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(5, 150, 105, 0.04);
+      }
+    }
+    .qr-live-shield {
+      animation: securityPulse 2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-[#EEF2F6] text-slate-900 font-sans antialiased min-h-screen flex flex-col selection:bg-[#0F294A] selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- 1. STUDENT INTERN LOGIN / REGISTRATION GATEWAY                        -->
+  <!-- ===================================================================== -->
+  <section id="student-login-gateway" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 view-enter">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,41,74,0.18)] overflow-hidden">
+
+      <!-- Institutional Navy Header -->
+      <div class="bg-[#0F294A] text-white p-6 sm:p-7 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[10px] font-bold tracking-wider uppercase text-emerald-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            CARD-MRI Development Institute
+          </div>
+          <span class="font-mono text-[10px] text-slate-300">CMDI-OJT</span>
+        </div>
+        <h1 class="font-display text-2xl font-bold tracking-tight">CMDI-OJT Student Portal</h1>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Sign in or register as a student intern using your email address (Gmail or institutional email).
+        </p>
+      </div>
+
+      <!-- Student Login / Registration Body -->
+      <div class="p-6 sm:p-7 space-y-4">
+        <div id="gateway-auth-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium leading-relaxed"></div>
+
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          <button type="button" onclick="setStudentAuthMode('login')" id="stu-auth-tab-login" class="py-2 rounded-lg transition bg-white text-[#0F294A] shadow-2xs">
+            Student Sign In
+          </button>
+          <button type="button" onclick="setStudentAuthMode('register')" id="stu-auth-tab-register" class="py-2 rounded-lg transition text-slate-500 hover:text-slate-800">
+            Create Account
+          </button>
+        </div>
+
+        <!-- Student Sign In Form -->
+        <form id="student-login-form" onsubmit="handleStudentLogin(event)" class="space-y-3.5 text-xs">
+          <div>
+            <label for="stu-login-email" class="block font-semibold text-slate-700 mb-1">Email Address</label>
+            <input
+              type="email"
+              id="stu-login-email"
+              required
+              placeholder="yourname@gmail.com"
+              class="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0F294A] focus:bg-white transition"
+            />
+          </div>
+
+          <div>
+            <label for="stu-login-password" class="block font-semibold text-slate-700 mb-1">Password</label>
+            <div class="relative">
+              <input
+                type="password"
+                id="stu-login-password"
+                required
+                class="w-full px-3.5 py-2.5 pr-10 bg-[#F8FAFC] border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0F294A] focus:bg-white transition"
+              />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('stu-login-password', this)"
+                aria-label="Show password"
+                title="Show password"
+                class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-[#0F294A] transition"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-[#0F294A] hover:bg-slate-800 text-white font-semibold transition shadow-2xs">
+            Sign In to Student Dashboard
+          </button>
+        </form>
+
+        <!-- Student Registration Form -->
+        <form id="student-register-form" onsubmit="handleStudentRegister(event)" class="hidden space-y-3 text-xs">
+          <div>
+            <label for="stu-reg-name" class="block font-semibold text-slate-700 mb-1">Full Name</label>
+            <input type="text" id="stu-reg-name" required placeholder="Carlo Miguel Mendoza" class="w-full px-3.5 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="stu-reg-id" class="block font-semibold text-slate-700 mb-1">Student ID</label>
+              <input type="text" id="stu-reg-id" required placeholder="2023-01844" class="w-full px-3 py-2 font-mono bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]" />
+            </div>
+            <div>
+              <label for="stu-reg-dept" class="block font-semibold text-slate-700 mb-1">Department</label>
+              <input type="text" id="stu-reg-dept" value="CARD-MRI IT" class="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]" />
+            </div>
+          </div>
+          <div>
+            <label for="stu-reg-course" class="block font-semibold text-slate-700 mb-1">Course</label>
+            <select id="stu-reg-course" required class="w-full px-3.5 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]">
+              <option value="">Select Course...</option>
+              <option value="BSE">BSE</option>
+              <option value="BSIS">BSIS</option>
+              <option value="BSAIS">BSAIS</option>
+              <option value="CRIM">CRIM</option>
+              <option value="BSTM">BSTM</option>
+              <option value="BSA">BSA</option>
+            </select>
+          </div>
+          <div>
+            <label for="stu-reg-email" class="block font-semibold text-slate-700 mb-1">Email Address</label>
+            <input type="email" id="stu-reg-email" required placeholder="yourname@gmail.com" class="w-full px-3.5 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]" />
+          </div>
+          <div>
+            <label for="stu-reg-password" class="block font-semibold text-slate-700 mb-1">Password (6+ chars: A-Z, a-z, 0-9 &amp; symbol)</label>
+            <div class="relative">
+              <input type="password" id="stu-reg-password" required minlength="6" placeholder="e.g. Student@2026" class="w-full px-3.5 py-2 pr-10 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]" />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('stu-reg-password', this)"
+                aria-label="Show password"
+                title="Show password"
+                class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-[#0F294A] transition"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white font-semibold transition">
+            Register &amp; Bind Device
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 2. AUTHENTICATED STUDENT APPLICATION SHELL                            -->
+  <!-- ===================================================================== -->
+  <div id="authenticated-app-shell" class="hidden flex-1 flex flex-col view-enter">
+
+    <!-- Top Context & Session Bar -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-2.5">
+      <div class="max-w-[1380px] mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-[#0F294A] text-white font-display font-bold text-xs flex items-center justify-center tracking-tight shadow-xs">
+            CMDI
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-display font-bold text-sm sm:text-base text-[#0F294A] tracking-tight">
+                CMDI-OJT Student Portal
+              </span>
+              <span id="topbar-role-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] border border-emerald-200/70">
+                STUDENT INTERN
+              </span>
+            </div>
+            <p id="topbar-user-subtitle" class="text-[11px] text-slate-500">
+              CARD-MRI Development Institute • Live Server Sync
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Global Toast Notification -->
+    <div id="global-toast" class="pointer-events-none fixed bottom-5 right-5 z-50 transition-all duration-300 opacity-0 translate-y-2">
+      <div class="bg-[#0F294A] text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 border border-white/10">
+        <span id="global-toast-dot" class="w-2 h-2 rounded-full bg-[#059669]"></span>
+        <span id="global-toast-text">Notification</span>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- STUDENT INTERN DASHBOARD                                            -->
+    <!-- =================================================================== -->
+    <section id="student-dashboard-view" class="flex-1 flex flex-col items-center justify-start p-4 sm:p-6 space-y-3 view-enter">
+      <!-- Registered hardware device -->
+      <div class="w-full max-w-[460px] bg-white border border-slate-200 rounded-2xl p-2.5 shadow-2xs flex items-center justify-between gap-2">
+        <div class="pl-1.5">
+          <p class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Hardware Device ID</p>
+          <p id="sim-device-id-label" class="font-mono text-[10px] font-bold text-[#0F294A]">Detecting device...</p>
+        </div>
+        <div class="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 text-[10px] font-semibold">
+          <span id="dev-sim-primary" class="px-2.5 py-1.5 rounded-lg bg-[#0F294A] text-white transition">
+            My Device
+          </span>
+        </div>
+      </div>
+
+      <!-- Clean Web Dashboard Card (Phone Template Removed) -->
+      <div class="w-full max-w-[460px] bg-[#F8FAFC] rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <!-- Dashboard Navigation Tabs -->
+        <nav aria-label="Student Navigation" class="bg-white border-b border-slate-200/80 px-3 py-2 grid grid-cols-3 gap-1.5 shrink-0">
+          <button type="button" onclick="switchStudentTab('qr')" data-stab="qr" class="s-nav-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl transition-colors text-[#0F294A] bg-slate-100/80">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 19h2v2h-2zM19 14h2v2h-2z" />
+            </svg>
+            <span class="text-xs font-semibold">QR Pass</span>
+          </button>
+
+          <button type="button" onclick="switchStudentTab('dtr')" data-stab="dtr" class="s-nav-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl transition-colors text-slate-400 hover:text-slate-600">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 7 12 12 15 14" />
+            </svg>
+            <span class="text-xs font-medium">DTR &amp; Excuse</span>
+          </button>
+
+          <button type="button" onclick="switchStudentTab('profile')" data-stab="profile" class="s-nav-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl transition-colors text-slate-400 hover:text-slate-600">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <span class="text-xs font-medium">Profile</span>
+          </button>
+        </nav>
+
+        <!-- Student Viewport -->
+        <div id="student-mobile-viewport" class="flex-1 p-4 sm:p-5"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STUDENT_SESSION_KEY = 'cmdi_ojt_student_session_v1';
+    const CMDI_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+    const COURSE_OPTIONS = ['BSE', 'BSIS', 'BSAIS', 'CRIM', 'BSTM', 'BSA'];
+    const DEVICE_FP_KEY = 'cmdi_ojt_device_fp_v1';
+
+    function getOrCreateDeviceFp() {
+      try {
+        let fp = localStorage.getItem(DEVICE_FP_KEY);
+        if (!fp) {
+          fp = Math.floor(0x1000 + Math.random() * 0xEFFF).toString(16).toUpperCase();
+          localStorage.setItem(DEVICE_FP_KEY, fp);
+        }
+        return fp;
+      } catch (e) {
+        return 'LOCAL';
+      }
+    }
+
+    function detectRealDevice() {
+      const ua = navigator.userAgent || '';
+      const fp = getOrCreateDeviceFp();
+      let modelTag = 'DEVICE';
+      let label = 'Registered Browser Device';
+
+      if (/iPhone/i.test(ua)) {
+        const iosMatch = ua.match(/OS (\d+[_.]\d+)/i);
+        const iosVer = iosMatch ? iosMatch[1].replace('_', '.') : '';
+        modelTag = 'IPHONE';
+        label = iosVer ? `Apple iPhone (iOS ${iosVer})` : 'Apple iPhone';
+      } else if (/iPad/i.test(ua)) {
+        modelTag = 'IPAD';
+        label = 'Apple iPad';
+      } else if (/Android/i.test(ua)) {
+        const buildMatch = ua.match(/Android[^;]*;\s*([^;)]+?)\s*(?:Build\/|\))/i);
+        const rawModel = buildMatch ? buildMatch[1].trim() : '';
+        const cleanModel = rawModel && rawModel.toLowerCase() !== 'k' ? rawModel : 'Android Phone';
+        const shortCode = cleanModel.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 10) || 'ANDROID';
+        modelTag = shortCode;
+        label = cleanModel === 'Android Phone' ? 'Android Phone' : `${cleanModel} (Android)`;
+      } else if (/Windows/i.test(ua)) {
+        modelTag = 'WINPC';
+        label = 'Windows PC';
+      } else if (/Macintosh|Mac OS X/i.test(ua)) {
+        modelTag = 'MAC';
+        label = 'Apple Mac';
+      } else if (/Linux/i.test(ua)) {
+        modelTag = 'LINUX';
+        label = 'Linux Device';
+      }
+
+      return {
+        id: `DEV-${fp}-${modelTag}`,
+        label
+      };
+    }
+    const APP_TIME_ZONE = 'Asia/Manila';
+
+    function getDateStr(dateObj) {
+      return dateObj.toLocaleDateString('en-CA', { timeZone: APP_TIME_ZONE });
+    }
+
+    function getTodayDateStr() {
+      return getDateStr(new Date());
+    }
+
+    function formatDuration(hours) {
+      const mins = Math.round((Number(hours) || 0) * 60);
+      return `${Math.floor(mins / 60)} hr ${mins % 60} min`;
+    }
+
+    function formatDurationCompact(hours) {
+      const mins = Math.round((Number(hours) || 0) * 60);
+      return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+    }
+
+    function formatTime12WithSec(dateObj) {
+      return dateObj.toLocaleTimeString('en-US', {
+        timeZone: APP_TIME_ZONE,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+    }
+
+    function buildSeedDatabase() {
+      return { users: [], admins: [], tokens: [], attendanceLogs: [], excuses: [] };
+    }
+
+    const API_ADAPTER = {
+      async fetchDatabase() {
+        try {
+          const res = await fetch('/api/student/db', { cache: 'no-store' });
+          if (res.status === 401) {
+            if (sessionState.authenticated) {
+              sessionState.authenticated = false;
+              sessionState.currentUserId = null;
+              saveSessionState();
+              renderRootShell();
+              showGatewayError('Please sign in again.');
+            }
+            return buildSeedDatabase();
+          }
+          if (!res.ok) return sharedDb;
+          const data = await res.json();
+          return { ...buildSeedDatabase(), ...data };
+        } catch (err) {
+          console.error('Database fetch error:', err);
+          return sharedDb || buildSeedDatabase();
+        }
+      },
+
+      async commitDatabase(dbSnapshot) {
+        try {
+          const res = await fetch('/api/student/db', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dbSnapshot)
+          });
+          return res.ok;
+        } catch (err) {
+          console.error('Database commit error:', err);
+          return false;
+        }
+      }
+    };
+
+    async function apiPost(url, payload) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload || {})
+        });
+        return await res.json();
+      } catch (err) {
+        return { ok: false, error: 'Cannot reach the server. Make sure server.py is running.' };
+      }
+    }
+
+    let sharedDb = buildSeedDatabase();
+    let sessionState = loadSessionState();
+    let qrCountdownInterval = null;
+
+    function defaultSessionState() {
+      return {
+        authenticated: false,
+        studentAuthMode: 'login',
+        studentTab: 'qr',
+        currentUserId: null,
+        activeQrToken: null
+      };
+    }
+
+    function loadSessionState() {
+      try {
+        const raw = localStorage.getItem(STUDENT_SESSION_KEY);
+        if (!raw) return defaultSessionState();
+        return { ...defaultSessionState(), ...JSON.parse(raw) };
+      } catch (e) {
+        return defaultSessionState();
+      }
+    }
+
+    function saveSessionState() {
+      try {
+        localStorage.setItem(STUDENT_SESSION_KEY, JSON.stringify(sessionState));
+      } catch (e) {}
+    }
+
+    async function syncFromSharedDb() {
+      if (!sessionState.authenticated) return;
+      sharedDb = await API_ADAPTER.fetchDatabase();
+      if (sessionState.activeQrToken) {
+        const remoteToken = sharedDb.tokens.find(
+          t => t.baseTokenCode === sessionState.activeQrToken.baseTokenCode
+        );
+        if (remoteToken) {
+          sessionState.activeQrToken = { ...remoteToken };
+          saveSessionState();
+        }
+      }
+    }
+
+    setInterval(async () => {
+      if (!sessionState.authenticated) return;
+      const before = JSON.stringify(sharedDb);
+      await syncFromSharedDb();
+      if (sessionState.authenticated && JSON.stringify(sharedDb) !== before) {
+        renderStudentDashboard();
+      }
+    }, 3000);
+
+    function showGlobalToast(message, isWarning = false) {
+      const toast = document.getElementById('global-toast');
+      const textEl = document.getElementById('global-toast-text');
+      const dotEl = document.getElementById('global-toast-dot');
+      if (!toast || !textEl) return;
+
+      textEl.textContent = message;
+      if (dotEl) {
+        dotEl.className = isWarning ? 'w-2 h-2 rounded-full bg-rose-400' : 'w-2 h-2 rounded-full bg-[#059669]';
+      }
+
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._globalToastTimer);
+      window._globalToastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    function clearGatewayError() {
+      const errBox = document.getElementById('gateway-auth-error');
+      if (errBox) errBox.classList.add('hidden');
+    }
+
+    function validatePasswordStrength(password) {
+      if (!password || password.length < 6) {
+        return 'Password must be at least 6 characters.';
+      }
+      if (!(/[A-Z]/.test(password) && /[a-z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password))) {
+        return 'Password must include uppercase, lowercase, number, and symbol.';
+      }
+      return '';
+    }
+
+    function showGatewayError(message) {
+      const errBox = document.getElementById('gateway-auth-error');
+      if (!errBox) return;
+      errBox.textContent = message;
+      errBox.classList.remove('hidden');
+    }
+
+    function setStudentAuthMode(mode) {
+      sessionState.studentAuthMode = mode === 'register' ? 'register' : 'login';
+      saveSessionState();
+      clearGatewayError();
+
+      const loginTab = document.getElementById('stu-auth-tab-login');
+      const regTab = document.getElementById('stu-auth-tab-register');
+      const loginForm = document.getElementById('student-login-form');
+      const regForm = document.getElementById('student-register-form');
+
+      if (!loginTab || !regTab || !loginForm || !regForm) return;
+
+      if (sessionState.studentAuthMode === 'register') {
+        regTab.className = 'py-2 rounded-lg transition bg-white text-[#0F294A] shadow-2xs';
+        loginTab.className = 'py-2 rounded-lg transition text-slate-500 hover:text-slate-800';
+        regForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+      } else {
+        loginTab.className = 'py-2 rounded-lg transition bg-white text-[#0F294A] shadow-2xs';
+        regTab.className = 'py-2 rounded-lg transition text-slate-500 hover:text-slate-800';
+        loginForm.classList.remove('hidden');
+        regForm.classList.add('hidden');
+      }
+    }
+
+    function getActiveSimulatedDevice() {
+      return detectRealDevice();
+    }
+
+    async function handleStudentLogin(e) {
+      e.preventDefault();
+      clearGatewayError();
+
+      const email = (document.getElementById('stu-login-email')?.value || '').trim().toLowerCase();
+      const password = document.getElementById('stu-login-password')?.value || '';
+
+      if (!CMDI_EMAIL_REGEX.test(email)) {
+        showGatewayError('Please enter a valid email address.');
+        return;
+      }
+
+      const result = await apiPost('/api/student/login', { email, password });
+      if (!result.ok) {
+        showGatewayError(result.error);
+        return;
+      }
+
+      sessionState.authenticated = true;
+      sessionState.currentUserId = result.account.id;
+      sessionState.studentTab = 'qr';
+      saveSessionState();
+
+      await syncFromSharedDb();
+      const found = sharedDb.users.find(u => u.id === result.account.id);
+      if (!found) {
+        sessionState.authenticated = false;
+        saveSessionState();
+        showGatewayError('Could not load your account. Please try again.');
+        return;
+      }
+
+      const simDevice = getActiveSimulatedDevice();
+      if (!found.boundDeviceId) {
+        found.boundDeviceId = simDevice.id;
+        found.boundDeviceName = simDevice.label;
+        await API_ADAPTER.commitDatabase(sharedDb);
+      }
+
+      renderRootShell();
+      showGlobalToast(`Signed in as ${found.fullName}`);
+    }
+
+    async function handleStudentRegister(e) {
+      e.preventDefault();
+      clearGatewayError();
+
+      const fullName = (document.getElementById('stu-reg-name')?.value || '').trim();
+      const studentId = (document.getElementById('stu-reg-id')?.value || '').trim();
+      const course = (document.getElementById('stu-reg-course')?.value || '').trim();
+      const email = (document.getElementById('stu-reg-email')?.value || '').trim().toLowerCase();
+      const department = (document.getElementById('stu-reg-dept')?.value || 'CARD-MRI IT Operations').trim();
+      const password = document.getElementById('stu-reg-password')?.value || '';
+
+      if (!course) {
+        showGatewayError('Please enter your Course & Section.');
+        return;
+      }
+
+      if (!CMDI_EMAIL_REGEX.test(email)) {
+        showGatewayError('Please enter a valid email address.');
+        return;
+      }
+
+      const pwError = validatePasswordStrength(password);
+      if (pwError) {
+        showGatewayError(pwError);
+        return;
+      }
+
+      const simDevice = getActiveSimulatedDevice();
+      const result = await apiPost('/api/student/register', {
+        fullName, studentId, course, email, department, password,
+        deviceId: simDevice.id, deviceName: simDevice.label
+      });
+      if (!result.ok) {
+        showGatewayError(result.error);
+        return;
+      }
+
+      sessionState.authenticated = true;
+      sessionState.currentUserId = result.account.id;
+      sessionState.studentTab = 'qr';
+      saveSessionState();
+
+      await syncFromSharedDb();
+      renderRootShell();
+      showGlobalToast(`Registered & bound to ${simDevice.id}`);
+    }
+
+    async function handleStudentLogout() {
+      clearInterval(qrCountdownInterval);
+      qrCountdownInterval = null;
+      sessionState.authenticated = false;
+      sessionState.currentUserId = null;
+      sessionState.activeQrToken = null;
+      await apiPost('/api/student/logout');
+      sharedDb = buildSeedDatabase();
+      saveSessionState();
+      renderRootShell();
+    }
+
+    function renderRootShell() {
+      const gatewayEl = document.getElementById('student-login-gateway');
+      const appShellEl = document.getElementById('authenticated-app-shell');
+      const subtitleEl = document.getElementById('topbar-user-subtitle');
+
+      if (!gatewayEl || !appShellEl) return;
+
+      if (!sessionState.authenticated) {
+        gatewayEl.classList.remove('hidden');
+        appShellEl.classList.add('hidden');
+        setStudentAuthMode(sessionState.studentAuthMode || 'login');
+        return;
+      }
+
+      const user = getCurrentUser();
+      if (!user) {
+        handleStudentLogout();
+        return;
+      }
+
+      gatewayEl.classList.add('hidden');
+      appShellEl.classList.remove('hidden');
+
+      if (subtitleEl) {
+        subtitleEl.textContent = `${user.fullName} (${user.studentId}) • ${user.email}`;
+      }
+
+      renderStudentDashboard();
+    }
+
+    function getCurrentUser() {
+      if (!sessionState.currentUserId) return null;
+      return sharedDb.users.find(u => u.id === sessionState.currentUserId) || null;
+    }
+
+    function getUserTodayLogs(userId) {
+      const today = getTodayDateStr();
+      return sharedDb.attendanceLogs.filter(l => l.userId === userId && l.logDate === today);
+    }
+
+    function getUserTodayLog(userId) {
+      const matching = getUserTodayLogs(userId);
+      return matching.length ? matching[matching.length - 1] : null;
+    }
+
+    function getUserOpenShiftToday(userId) {
+      const matching = getUserTodayLogs(userId);
+      return [...matching].reverse().find(l => l.timeIn && !l.timeOut) || null;
+    }
+
+    function getUserTotalHours(userId) {
+      const sum = sharedDb.attendanceLogs
+        .filter(l => l.userId === userId)
+        .reduce((acc, row) => acc + (Number(row.hoursRendered) || 0), 0);
+      return Number(sum.toFixed(4));
+    }
+
+    async function switchStudentTab(tab) {
+      await syncFromSharedDb();
+      sessionState.studentTab = tab;
+      saveSessionState();
+      renderStudentDashboard();
+    }
+
+    let lastGeoCoords = null;
+
+    function requestStudentGeolocation() {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          resolve({ ok: false, error: 'Geolocation is not supported by this browser.' });
+          return;
+        }
+        let settled = false;
+        let watchId = null;
+        const finish = (res) => {
+          if (settled) return;
+          settled = true;
+          if (watchId !== null) {
+            try { navigator.geolocation.clearWatch(watchId); } catch (e) {}
+          }
+          resolve(res);
+        };
+        const onSuccess = (pos) => {
+          lastGeoCoords = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: Math.round(pos.coords.accuracy || 0),
+            ts: Date.now()
+          };
+          finish({ ok: true, ...lastGeoCoords });
+        };
+
+        // 1. Try cached/network location first for instant response, or high-accuracy GPS
+        navigator.geolocation.getCurrentPosition(
+          onSuccess,
+          (err) => {
+            if (err.code === 1) {
+              finish({ ok: false, error: `Location permission denied (code 1). Allow Location in browser site settings.` });
+              return;
+            }
+            // 2. Fallback: watchPosition with low-accuracy allowed (works better on mobile & Windows Wi-Fi)
+            const timer = setTimeout(() => {
+              if (lastGeoCoords && Date.now() - (lastGeoCoords.ts || 0) < 300000) {
+                finish({ ok: true, ...lastGeoCoords });
+                return;
+              }
+              finish({ ok: false, error: `GPS unavailable (code ${err.code}: ${err.message || 'timeout'}). Turn on Device Location & browser permission.` });
+            }, 8000);
+
+            try {
+              watchId = navigator.geolocation.watchPosition(
+                (pos) => {
+                  clearTimeout(timer);
+                  onSuccess(pos);
+                },
+                (err2) => {
+                  if (err2.code === 1) {
+                    clearTimeout(timer);
+                    finish({ ok: false, error: `Location permission denied (code 1). Allow Location in browser site settings.` });
+                  }
+                },
+                { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+              );
+            } catch (e) {
+              clearTimeout(timer);
+              finish({ ok: false, error: `Location error: ${e.message}` });
+            }
+          },
+          { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 }
+        );
+      });
+    }
+
+    function renderQrCanvasImage(container, payloadText) {
+      container.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(container, {
+          text: payloadText,
+          width: 200,
+          height: 200,
+          colorDark: '#0F294A',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        container.innerHTML = `<div class="w-[200px] h-[200px] flex items-center justify-center font-mono text-[10px] text-slate-600 p-2 text-center break-all">${payloadText}</div>`;
+      }
+    }
+
+    function updateGeoStatusBanner(isOk, message, showRetry = false) {
+      const geoEl = document.getElementById('m-geo-status');
+      if (!geoEl) return;
+      geoEl.className = isOk
+        ? 'p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-medium flex items-center justify-between gap-2'
+        : 'p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-medium flex items-center justify-between gap-2';
+      geoEl.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 rounded-full shrink-0 ${isOk ? 'bg-[#059669]' : 'bg-rose-500'}"></span>
+          <span class="break-words leading-snug">${message}</span>
+        </div>
+        ${showRetry ? '<button type="button" onclick="mountActiveQrCodeAndTimer()" class="px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 text-[10px] font-bold shrink-0 hover:bg-rose-100">Retry GPS</button>' : ''}
+      `;
+    }
+
+    async function fetchAndRenderDynamicQr() {
+      const qrContainer = document.getElementById('m-qrcode-canvas');
+      const countdownEl = document.getElementById('m-qr-countdown');
+      const payloadTextEl = document.getElementById('m-qr-payload-text');
+      const liveClockEl = document.getElementById('m-qr-live-watermark');
+      if (!qrContainer || !countdownEl) return null;
+
+      const geoSettings = sharedDb.geoSettings || { enabled: true };
+      const user = getCurrentUser();
+      if (user && user.locationBlocked) {
+        updateGeoStatusBanner(false, user.locationBlockedReason || 'Account blocked: Location turned off while Timed In.', false);
+        return null;
+      }
+      let coords = { lat: null, lng: null, accuracy: null };
+      if (geoSettings.enabled) {
+        updateGeoStatusBanner(true, 'Checking geolocation...');
+        const geoRes = await requestStudentGeolocation();
+        if (geoRes.ok) {
+          coords = geoRes;
+        } else {
+          if (user && getUserOpenShiftToday(user.id)) {
+            const pingRes = await apiPost('/api/student/location-ping', { gpsOk: false, reason: geoRes.error });
+            if (pingRes.locationBlocked) {
+              await syncFromSharedDb();
+              renderStudentDashboard();
+              return null;
+            }
+          }
+          if (geoSettings.latitude != null && geoSettings.longitude != null) {
+            updateGeoStatusBanner(false, geoRes.error, true);
+            qrContainer.innerHTML = '<div class="w-[200px] h-[200px] flex flex-col items-center justify-center text-center p-4 text-rose-600 text-xs font-semibold gap-2"><span>Location Required</span><span class="text-[10px] text-slate-500 font-normal">Enable GPS/location to unlock your Dynamic QR</span></div>';
+            if (payloadTextEl) payloadTextEl.textContent = 'QR LOCKED — GEOLOCATION REQUIRED';
+            countdownEl.textContent = 'LOCKED';
+            countdownEl.className = 'font-mono text-xs font-bold text-rose-600';
+            return null;
+          }
+        }
+      }
+
+      const res = await apiPost('/api/student/qr-token', coords);
+      if (!res.ok) {
+        updateGeoStatusBanner(false, res.error || 'Unable to generate Dynamic QR', true);
+        qrContainer.innerHTML = `<div class="w-[200px] h-[200px] flex flex-col items-center justify-center text-center p-4 text-rose-600 text-xs font-semibold gap-2"><span>QR Blocked</span><span class="text-[10px] text-slate-500 font-normal">${res.error || 'Geofence check failed'}</span></div>`;
+        if (payloadTextEl) payloadTextEl.textContent = 'QR LOCKED — OUTSIDE GEOFENCE';
+        countdownEl.textContent = 'BLOCKED';
+        countdownEl.className = 'font-mono text-xs font-bold text-rose-600';
+        return null;
+      }
+
+      const token = {
+        fullPayload: res.payload,
+        expiresAt: res.expiresAt,
+        ttlSeconds: res.ttlSeconds || 30,
+        geo: res.geo || {}
+      };
+      sessionState.activeQrToken = token;
+      saveSessionState();
+
+      if (token.geo && token.geo.enabled) {
+        updateGeoStatusBanner(true, token.geo.message || 'Geolocation verified');
+      } else {
+        updateGeoStatusBanner(true, 'Geolocation check disabled by admin');
+      }
+
+      renderQrCanvasImage(qrContainer, token.fullPayload);
+      if (payloadTextEl) payloadTextEl.textContent = token.fullPayload;
+      if (liveClockEl) {
+        liveClockEl.textContent = `DYNAMIC QR • LIVE ${formatTime12WithSec(new Date())}`;
+      }
+      return token;
+    }
+
+    async function mountActiveQrCodeAndTimer() {
+      clearInterval(qrCountdownInterval);
+      qrCountdownInterval = null;
+      const user = getCurrentUser();
+      if (!user) return;
+
+      let activeToken = await fetchAndRenderDynamicQr();
+      let refreshing = false;
+
+      const updateTick = async () => {
+        const countdownEl = document.getElementById('m-qr-countdown');
+        const liveClockEl = document.getElementById('m-qr-live-watermark');
+        if (!countdownEl) return;
+
+        if (!activeToken) return;
+        const remaining = Math.max(0, activeToken.expiresAt - Math.floor(Date.now() / 1000));
+        countdownEl.textContent = `${remaining}s`;
+        countdownEl.className = remaining <= 6
+          ? 'font-mono text-xs font-bold text-amber-600'
+          : 'font-mono text-xs font-bold text-[#059669]';
+
+        if (liveClockEl) {
+          liveClockEl.textContent = `DYNAMIC QR • EXPIRES IN ${remaining}s • ${formatTime12WithSec(new Date())}`;
+        }
+
+        if (remaining <= 0 && !refreshing) {
+          refreshing = true;
+          activeToken = await fetchAndRenderDynamicQr();
+          refreshing = false;
+        }
+      };
+
+      await updateTick();
+      qrCountdownInterval = setInterval(updateTick, 1000);
+    }
+
+    function copyActiveQrPayload() {
+      const token = sessionState.activeQrToken;
+      if (!token || !token.fullPayload) {
+        showGlobalToast('No active Dynamic QR to copy', true);
+        return;
+      }
+      const tempInput = document.createElement('textarea');
+      tempInput.value = token.fullPayload;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showGlobalToast('Dynamic QR Payload copied!');
+      } catch (e) {
+        showGlobalToast('Select & copy the payload text above', true);
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function compressExcuseProofImage(file) {
+      return new Promise((resolve) => {
+        if (!file) { resolve(''); return; }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 900;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+              else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = () => resolve('');
+          img.src = reader.result;
+        };
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openStudentProofModal(excuseId) {
+      const ex = (sharedDb.excuses || []).find(e => e.id === excuseId);
+      if (!ex || !ex.proofImage) return;
+      const modal = document.getElementById('stu-proof-lightbox-modal');
+      const img = document.getElementById('stu-proof-lightbox-img');
+      const meta = document.getElementById('stu-proof-lightbox-meta');
+      if (!modal || !img) return;
+      img.src = ex.proofImage;
+      if (meta) meta.textContent = `${ex.reasonType || 'Excuse'} • ${ex.excuseDate || ''}`;
+      modal.classList.remove('hidden');
+    }
+
+    function closeStudentProofModal() {
+      const modal = document.getElementById('stu-proof-lightbox-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function submitStudentExcuse(e) {
+      e.preventDefault();
+      await syncFromSharedDb();
+      const user = getCurrentUser();
+      if (!user) return;
+
+      const excuseDate = document.getElementById('m-excuse-date').value || getTodayDateStr();
+      const reasonType = document.getElementById('m-excuse-type').value;
+      const details = document.getElementById('m-excuse-details').value.trim();
+      const proofFile = document.getElementById('m-excuse-proof')?.files?.[0] || null;
+
+      if (!details) return;
+
+      const proofImage = proofFile ? await compressExcuseProofImage(proofFile) : '';
+
+      sharedDb.excuses.unshift({
+        id: Date.now(),
+        userId: user.id,
+        excuseDate,
+        reasonType,
+        details,
+        proofImage,
+        status: 'Pending Review'
+      });
+
+      await API_ADAPTER.commitDatabase(sharedDb);
+      renderStudentDashboard();
+      showGlobalToast('Excuse sent to Admin Portal for review');
+    }
+
+    async function saveStudentProfile(e) {
+      e.preventDefault();
+      await syncFromSharedDb();
+      const user = getCurrentUser();
+      if (!user) return;
+
+      const newName = document.getElementById('m-prof-name').value.trim();
+      const newId = document.getElementById('m-prof-id').value.trim();
+      const newCourse = document.getElementById('m-prof-course').value.trim();
+      const newDept = document.getElementById('m-prof-dept').value.trim();
+      const newSup = document.getElementById('m-prof-sup').value.trim();
+
+      if (!newName || !newId) {
+        showGlobalToast('Name and Student ID are required', true);
+        return;
+      }
+
+      user.fullName = newName;
+      user.studentId = newId;
+      user.course = newCourse;
+      user.department = newDept;
+      user.supervisor = newSup;
+
+      const saved = await API_ADAPTER.commitDatabase(sharedDb);
+      await syncFromSharedDb();
+      renderRootShell();
+      if (!saved) {
+        showGlobalToast('Not saved. Student ID may already be used.', true);
+        return;
+      }
+      showGlobalToast('Profile saved & synced to Admin Roster!');
+    }
+
+    function renderStudentQrTab(user) {
+      const totalHrs = getUserTotalHours(user.id);
+      const todayLogs = getUserTodayLogs(user.id);
+      const openShift = getUserOpenShiftToday(user.id);
+      const lastTodayLog = getUserTodayLog(user.id);
+      const todayTotalHrs = Number(todayLogs.reduce((acc, row) => acc + (Number(row.hoursRendered) || 0), 0).toFixed(2));
+      const simDevice = getActiveSimulatedDevice();
+      const isDeviceMatched = user.boundDeviceId === simDevice.id;
+
+      let shiftStatusHtml = '';
+      if (openShift) {
+        shiftStatusHtml = `
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#059669] animate-pulse"></span>
+            <div>
+              <p class="text-xs font-bold text-[#059669]">Timed In at ${openShift.timeIn}</p>
+              <p class="text-[10px] text-slate-500">Show your live Dynamic QR at the Time-Out Scanner</p>
+            </div>
+          </div>
+        `;
+      } else if (lastTodayLog) {
+        shiftStatusHtml = `
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#0F294A]"></span>
+            <div>
+              <p class="text-xs font-bold text-[#0F294A]">Timed Out at ${lastTodayLog.timeOut || '—'} • Ready for Next Shift</p>
+              <p class="text-[10px] text-slate-500">Total today: ${formatDuration(todayTotalHrs)} • Scan at Time-In Scanner to clock back in</p>
+            </div>
+          </div>
+        `;
+      } else {
+        shiftStatusHtml = `
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+            <div>
+              <p class="text-xs font-bold text-slate-800">Not Timed In Today</p>
+              <p class="text-[10px] text-slate-400">Show your live Dynamic QR at the Time-In Scanner</p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (user.locationBlocked) {
+        return `
+          <div class="space-y-3.5 view-enter">
+            <div class="flex items-center justify-between pt-1">
+              <div class="min-w-0">
+                <p class="text-[10px] font-mono font-bold text-[#059669]">${user.studentId}</p>
+                <h2 class="font-display text-base font-bold text-[#0F294A] truncate">${user.fullName}</h2>
+              </div>
+              <div class="text-right bg-white border border-slate-200 px-2.5 py-1 rounded-xl shrink-0">
+                <p class="font-display text-xs font-bold text-[#0F294A]">${formatDurationCompact(totalHrs)}</p>
+                <p class="text-[9px] text-slate-400">/ ${user.requiredHours}h</p>
+              </div>
+            </div>
+
+            <div class="bg-rose-50 border-2 border-rose-300 rounded-3xl p-4 space-y-3 shadow-xs">
+              <div class="flex items-center gap-2 text-rose-700">
+                <span class="w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs font-bold shrink-0">🚫</span>
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wide">Account Blocked • Location Off</p>
+                  <p class="text-[10px] text-rose-600 font-medium">Detected at ${user.locationBlockedAt || 'active shift'}</p>
+                </div>
+              </div>
+              <p class="text-[11px] text-rose-900 leading-relaxed">
+                ${user.locationBlockedReason || 'Your Location/GPS was turned off while you were Timed In.'}
+              </p>
+              <p class="text-[11px] text-rose-800 font-semibold bg-white/80 border border-rose-200 rounded-xl p-2.5 text-center">
+                Turn your GPS/Location back on and ask your OJT Admin to click <b>Unblock Location</b> in the Admin Roster.
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (!isDeviceMatched) {
+        return `
+          <div class="space-y-3.5 view-enter">
+            <div class="flex items-center justify-between pt-1">
+              <div class="min-w-0">
+                <p class="text-[10px] font-mono font-bold text-[#059669]">${user.studentId}</p>
+                <h2 class="font-display text-base font-bold text-[#0F294A] truncate">${user.fullName}</h2>
+              </div>
+              <div class="text-right bg-white border border-slate-200 px-2.5 py-1 rounded-xl">
+                <p class="font-display text-xs font-bold text-[#0F294A]">${formatDurationCompact(totalHrs)}</p>
+                <p class="text-[9px] text-slate-400">/ ${user.requiredHours}h</p>
+              </div>
+            </div>
+
+            <div class="bg-rose-50 border border-rose-300 rounded-3xl p-4 space-y-3 shadow-xs">
+              <div class="flex items-center gap-2 text-rose-700">
+                <span class="w-6 h-6 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs font-bold shrink-0">!</span>
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wide">Device Mismatch Blocked</p>
+                  <p class="text-[10px] text-rose-600 font-medium">Anti-Buddy-Punching Hardware Lock</p>
+                </div>
+              </div>
+
+              <p class="text-[11px] text-rose-900 leading-relaxed">
+                This account is permanently registered to <b class="font-mono">${user.boundDeviceId}</b>. You cannot generate a Time-In or Time-Out QR pass from <b class="font-mono">${simDevice.id}</b>.
+              </p>
+
+              <div class="bg-white/80 border border-rose-200 rounded-xl p-2.5 text-[10px] space-y-1 font-mono text-slate-700">
+                <div class="flex justify-between"><span>Registered Phone:</span><b class="text-[#0F294A]">${user.boundDeviceId}</b></div>
+                <div class="flex justify-between"><span>Current Phone:</span><b class="text-rose-600">${simDevice.id}</b></div>
+              </div>
+              <p class="text-[11px] text-rose-800 font-medium text-center pt-1">
+                Contact your OJT Admin to reset your bound device lock if you switched phones.
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-3.5 view-enter">
+          <div class="flex items-center justify-between pt-1">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <p class="text-[10px] font-mono font-bold text-[#059669]">${user.studentId}</p>
+                <span class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[#ECFDF5] text-[#059669] border border-emerald-200/70">🔒 ${user.boundDeviceId}</span>
+              </div>
+              <h2 class="font-display text-base font-bold text-[#0F294A] truncate">${user.fullName}</h2>
+            </div>
+            <div class="text-right bg-white border border-slate-200 px-2.5 py-1 rounded-xl shrink-0">
+              <p class="font-display text-xs font-bold text-[#0F294A]">${formatDurationCompact(totalHrs)}</p>
+              <p class="text-[9px] text-slate-400">/ ${user.requiredHours}h</p>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-3">
+            ${shiftStatusHtml}
+          </div>
+
+          <div id="m-geo-status" class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-medium">
+            Checking geolocation...
+          </div>
+
+          <div id="m-qr-alert" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-medium"></div>
+
+          <div class="bg-white border-2 border-[#059669]/40 qr-live-shield rounded-3xl p-4 text-center space-y-2.5 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#ECFDF5] text-[#059669] border border-emerald-200/70">
+                DYNAMIC QR • TIME IN &amp; OUT
+              </span>
+              <div class="flex items-center gap-1.5 text-[10px] font-mono font-bold">
+                <span class="text-[#0F294A] bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">AUTO-ROTATE</span>
+                <span class="text-[#059669]"><span id="m-qr-countdown">30s</span></span>
+              </div>
+            </div>
+
+            <div class="bg-[#0F294A] text-emerald-300 font-mono text-[9px] font-bold tracking-wider py-1 px-2 rounded-lg">
+              <span id="m-qr-live-watermark">DYNAMIC QR • ANTI-SCREENSHOT</span>
+            </div>
+
+            <div class="flex justify-center">
+              <div id="m-qrcode-canvas" class="p-4 bg-white border border-slate-200 rounded-2xl inline-block shadow-2xs"></div>
+            </div>
+
+            <div>
+              <p id="m-qr-payload-text" class="font-mono text-[9px] font-bold text-[#0F294A] break-all select-all bg-slate-50 px-2 py-1 rounded-lg border border-slate-100">Generating dynamic QR...</p>
+              <p class="text-[10px] text-slate-400 mt-1">Refreshes every 30s • Screenshots expire automatically • Bound to <b>${user.boundDeviceId}</b></p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="mountActiveQrCodeAndTimer()" class="py-2 px-3 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-[11px] font-semibold transition flex items-center justify-center gap-1.5">
+                <span>Refresh QR</span>
+              </button>
+              <button type="button" onclick="copyActiveQrPayload()" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition flex items-center justify-center gap-1.5">
+                <span>Copy Payload</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function resetStudentPassword(e) {
+      e.preventDefault();
+      await syncFromSharedDb();
+      const user = getCurrentUser();
+      if (!user) return;
+
+      const currentPassword = document.getElementById('m-prof-current-password')?.value || '';
+      const newPassword = document.getElementById('m-prof-new-password')?.value || '';
+      const confirmPassword = document.getElementById('m-prof-confirm-password')?.value || '';
+
+      const pwError = validatePasswordStrength(newPassword);
+      if (pwError) {
+        showGlobalToast(pwError, true);
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        showGlobalToast('New passwords do not match', true);
+        return;
+      }
+      if (newPassword === currentPassword) {
+        showGlobalToast('Choose a password different from your current password', true);
+        return;
+      }
+
+      const result = await apiPost('/api/student/change-password', { currentPassword, newPassword });
+      if (!result.ok) {
+        showGlobalToast(result.error, true);
+        return;
+      }
+
+      document.getElementById('student-password-reset-form')?.reset();
+      showGlobalToast('Password updated successfully');
+    }
+
+    function renderStudentProfileTab(user) {
+      return `
+        <div class="space-y-4 view-enter">
+          <div class="flex items-center justify-between pt-1">
+            <div>
+              <h2 class="font-display text-lg font-bold text-[#0F294A]">Editable Profile</h2>
+              <p class="text-xs text-slate-500">Fix typos &amp; sync with Admin roster</p>
+            </div>
+            <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#059669]">Live Sync</span>
+          </div>
+
+          <form onsubmit="saveStudentProfile(event)" class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Full Name</label>
+              <input type="text" id="m-prof-name" value="${user.fullName}" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0F294A]" />
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Student ID Number</label>
+              <input type="text" id="m-prof-id" value="${user.studentId}" required class="w-full px-3 py-2 font-mono border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0F294A]" />
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Email Address</label>
+              <input type="text" value="${user.email}" disabled class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 font-medium" />
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Course</label>
+              <select id="m-prof-course" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-800 focus:outline-none focus:border-[#0F294A]">
+                ${COURSE_OPTIONS.map(c => `<option value="${c}" ${user.course === c ? 'selected' : ''}>${c}</option>`).join('')}
+                ${user.course && !COURSE_OPTIONS.includes(user.course) ? `<option value="${user.course}" selected>${user.course}</option>` : ''}
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Assigned Department</label>
+              <input type="text" id="m-prof-dept" value="${user.department || ''}" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0F294A]" />
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Host Supervisor</label>
+              <input type="text" id="m-prof-sup" value="${user.supervisor || ''}" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#0F294A]" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white font-semibold transition">
+              Save &amp; Sync Profile
+            </button>
+          </form>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div>
+              <h3 class="font-display text-sm font-bold text-[#0F294A]">Reset Password</h3>
+              <p class="text-[11px] text-slate-500">Change the password used to sign in to your student account.</p>
+            </div>
+            <form id="student-password-reset-form" onsubmit="resetStudentPassword(event)" class="space-y-2.5 text-xs">
+              <div>
+                <label for="m-prof-current-password" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Current Password</label>
+                <div class="relative">
+                  <input type="password" id="m-prof-current-password" required autocomplete="current-password" class="w-full px-3 py-2 pr-9 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]" />
+                  <button type="button" onclick="togglePasswordVisibility('m-prof-current-password', this)" aria-label="Show password" title="Show password" class="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-400 hover:text-[#0F294A] transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label for="m-prof-new-password" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">New Password</label>
+                <div class="relative">
+                  <input type="password" id="m-prof-new-password" required minlength="6" autocomplete="new-password" class="w-full px-3 py-2 pr-9 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]" />
+                  <button type="button" onclick="togglePasswordVisibility('m-prof-new-password', this)" aria-label="Show password" title="Show password" class="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-400 hover:text-[#0F294A] transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label for="m-prof-confirm-password" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Confirm New Password</label>
+                <div class="relative">
+                  <input type="password" id="m-prof-confirm-password" required minlength="6" autocomplete="new-password" class="w-full px-3 py-2 pr-9 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]" />
+                  <button type="button" onclick="togglePasswordVisibility('m-prof-confirm-password', this)" aria-label="Show password" title="Show password" class="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-400 hover:text-[#0F294A] transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+                  </button>
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0F294A] hover:bg-slate-800 text-white font-semibold transition">
+                Update Password
+              </button>
+            </form>
+          </div>
+
+          <div class="flex justify-center"><button type="button" onclick="handleStudentLogout()" class="px-3 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700 transition">Sign Out</button></div>
+        </div>
+      `;
+    }
+
+    function renderStudentDtrTab(user) {
+      const myLogs = [...sharedDb.attendanceLogs].filter(l => l.userId === user.id).reverse();
+      const myExcuses = sharedDb.excuses.filter(e => e.userId === user.id);
+
+      return `
+        <div class="space-y-4 view-enter">
+          <div class="pt-1">
+            <h2 class="font-display text-lg font-bold text-[#0F294A]">DTR &amp; Sick Leave</h2>
+            <p class="text-xs text-slate-500">QR scans auto-verify; excuses go to Admin</p>
+          </div>
+
+          <form onsubmit="submitStudentExcuse(event)" class="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5 text-xs">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">File Absence / Sick Leave Excuse</p>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="date" id="m-excuse-date" value="${getTodayDateStr()}" required class="px-2.5 py-2 border border-slate-200 rounded-xl text-slate-700" />
+              <select id="m-excuse-type" class="px-2.5 py-2 border border-slate-200 rounded-xl bg-white text-slate-700">
+                <option value="Sick Leave">Sick Leave</option>
+                <option value="Medical Checkup">Medical Checkup</option>
+                <option value="Academic Event">Academic Event</option>
+              </select>
+            </div>
+            <textarea id="m-excuse-details" rows="2" required placeholder="State reason or clinic certificate details..." class="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800"></textarea>
+            <div>
+              <label for="m-excuse-proof" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Picture of Proof (Medical Cert / Photo)</label>
+              <input type="file" id="m-excuse-proof" accept="image/*" class="w-full text-[11px] text-slate-600 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-slate-100 file:text-[#0F294A] hover:file:bg-slate-200" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0F294A] hover:bg-slate-800 text-white font-semibold transition">
+              Submit Excuse to Admin
+            </button>
+          </form>
+
+          ${
+            myExcuses.length
+              ? `
+                <div class="space-y-2">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">My Excuse Filings</p>
+                  ${myExcuses.map(ex => `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0 flex items-center gap-2.5">
+                        ${ex.proofImage ? `<button type="button" onclick="openStudentProofModal(${ex.id})" class="shrink-0 cursor-pointer"><img src="${ex.proofImage}" alt="Proof" class="w-10 h-10 rounded-lg object-cover border border-slate-200 hover:opacity-80" /></button>` : ''}
+                        <div class="min-w-0">
+                          <p class="font-bold text-slate-800 truncate">${ex.reasonType} (${ex.excuseDate})</p>
+                          <p class="text-[10px] text-slate-500 truncate">${ex.details}</p>
+                        </div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+                        ex.status === 'Approved' ? 'bg-[#ECFDF5] text-[#059669]' :
+                        ex.status === 'Declined' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'
+                      }">${ex.status}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              `
+              : ''
+          }
+
+          <div class="space-y-2">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Attendance Logs</p>
+            ${
+              myLogs.length
+                ? myLogs.map(log => `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-1 text-xs">
+                      <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800">${log.logDate}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#ECFDF5] text-[#059669]">${log.status}</span>
+                      </div>
+                      <div class="flex items-center justify-between text-[11px] text-slate-500">
+                        <span>${log.timeIn || '—'} → ${log.timeOut || 'Active'}</span>
+                        <span class="font-mono font-bold text-[#0F294A]">${log.hoursRendered > 0 ? formatDuration(log.hoursRendered) : ''}</span>
+                      </div>
+                    </div>
+                  `).join('')
+                : `<p class="text-xs text-slate-400">No attendance logs recorded yet.</p>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudentDashboard() {
+      const viewport = document.getElementById('student-mobile-viewport');
+      const user = getCurrentUser();
+      if (!viewport || !user) return;
+
+      const realDev = getActiveSimulatedDevice();
+      const devIdLabel = document.getElementById('sim-device-id-label');
+      const devNameBadge = document.getElementById('dev-sim-primary');
+      if (devIdLabel) devIdLabel.textContent = realDev.id;
+      if (devNameBadge) devNameBadge.textContent = realDev.label;
+
+      document.querySelectorAll('.s-nav-btn').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-stab') === sessionState.studentTab;
+        btn.classList.toggle('text-[#0F294A]', isCurrent);
+        btn.classList.toggle('text-slate-400', !isCurrent);
+        const span = btn.querySelector('span');
+        if (span) {
+          span.classList.toggle('font-semibold', isCurrent);
+          span.classList.toggle('font-medium', !isCurrent);
+        }
+      });
+
+      if (sessionState.studentTab === 'qr') {
+        viewport.innerHTML = renderStudentQrTab(user);
+        mountActiveQrCodeAndTimer();
+      } else if (sessionState.studentTab === 'dtr') {
+        clearInterval(qrCountdownInterval);
+        viewport.innerHTML = renderStudentDtrTab(user);
+      } else if (sessionState.studentTab === 'profile') {
+        clearInterval(qrCountdownInterval);
+        viewport.innerHTML = renderStudentProfileTab(user);
+      }
+    }
+
+    function startLiveClocks() {
+      const tick = () => {
+        const now = new Date();
+        const mobileClock = document.getElementById('mobile-clock');
+        if (mobileClock) {
+          mobileClock.textContent = now.toLocaleTimeString('en-US', {
+            timeZone: APP_TIME_ZONE,
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: false
+          });
+        }
+      };
+
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    async function restoreStudentSession() {
+      try {
+        const res = await fetch('/api/student/session', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.ok && data.account) {
+            sessionState.authenticated = true;
+            sessionState.currentUserId = data.account.id;
+            saveSessionState();
+            await syncFromSharedDb();
+            return;
+          }
+        }
+      } catch (e) {}
+      sessionState.authenticated = false;
+      sessionState.currentUserId = null;
+      saveSessionState();
+    }
+
+    const EYE_OPEN_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>';
+    const EYE_OFF_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" /><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" /><line x1="1" y1="1" x2="23" y2="23" /></svg>';
+
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input || !btn) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.setAttribute('title', show ? 'Hide password' : 'Show password');
+    }
+
+    let liveTrackerWatchId = null;
+    let lastPingSentMs = 0;
+
+    async function sendLocationPing(pingPayload) {
+      lastPingSentMs = Date.now();
+      const res = await apiPost('/api/student/location-ping', pingPayload);
+      if (res.locationBlocked) {
+        await syncFromSharedDb();
+        renderStudentDashboard();
+      }
+    }
+
+    function ensureLiveLocationWatcher() {
+      if (!sessionState.authenticated || !navigator.geolocation) return;
+      const user = getCurrentUser();
+      const isTimedIn = user && !!getUserOpenShiftToday(user.id);
+      if (!isTimedIn) {
+        if (liveTrackerWatchId !== null) {
+          try { navigator.geolocation.clearWatch(liveTrackerWatchId); } catch (e) {}
+          liveTrackerWatchId = null;
+        }
+        return;
+      }
+      if (liveTrackerWatchId !== null) return;
+      try {
+        liveTrackerWatchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            lastGeoCoords = {
+              lat: pos.coords.latitude,
+              lng: pos.coords.longitude,
+              accuracy: Math.round(pos.coords.accuracy || 0),
+              ts: Date.now()
+            };
+            if (Date.now() - lastPingSentMs >= 8000) {
+              sendLocationPing({
+                gpsOk: true,
+                lat: lastGeoCoords.lat,
+                lng: lastGeoCoords.lng,
+                accuracy: lastGeoCoords.accuracy
+              });
+            }
+          },
+          () => {},
+          { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+        );
+      } catch (e) {}
+    }
+
+    async function runTimedInLocationHeartbeat() {
+      if (!sessionState.authenticated) return;
+      const user = getCurrentUser();
+      if (!user || !getUserOpenShiftToday(user.id)) {
+        ensureLiveLocationWatcher();
+        return;
+      }
+      ensureLiveLocationWatcher();
+
+      const geoSettings = sharedDb.geoSettings || { enabled: true };
+      const geoRes = await requestStudentGeolocation();
+      if (geoRes.ok) {
+        await sendLocationPing({ gpsOk: true, lat: geoRes.lat, lng: geoRes.lng, accuracy: geoRes.accuracy });
+      } else if (geoSettings.enabled && !user.locationBlocked) {
+        await sendLocationPing({ gpsOk: false, reason: geoRes.error || 'Location/GPS turned off while Timed In.' });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await restoreStudentSession();
+      renderRootShell();
+      startLiveClocks();
+      ensureLiveLocationWatcher();
+      setInterval(runTimedInLocationHeartbeat, 10000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          runTimedInLocationHeartbeat();
+        }
+      });
+    });
+  </script>
+  <!-- Proof Photo Lightbox Modal -->
+  <div id="stu-proof-lightbox-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75" onclick="closeStudentProofModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between gap-2">
+        <p id="stu-proof-lightbox-meta" class="text-xs font-semibold text-[#0F294A] truncate">Proof Photo</p>
+        <button type="button" onclick="closeStudentProofModal()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">✕</button>
+      </div>
+      <img id="stu-proof-lightbox-img" src="" alt="Proof of Absence" class="w-full max-h-[75vh] object-contain rounded-xl border border-slate-200 bg-slate-50" />
+    </div>
+  </div>
+</body>
+</html>

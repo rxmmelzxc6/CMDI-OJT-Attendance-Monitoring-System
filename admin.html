@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CMDI-OJT — Admin &amp; PC Kiosk Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cmdi: {
+              navy: '#0F294A',
+              navyLight: '#1B3D6B',
+              emerald: '#059669',
+              emeraldSoft: '#ECFDF5',
+              canvas: '#F8FAFC',
+              border: '#E2E8F0',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .view-enter {
+      animation: fadeSlideUp 0.24s ease-out forwards;
+    }
+    #pc-webcam-reader video {
+      border-radius: 0.75rem !important;
+      object-fit: cover;
+    }
+    @keyframes scanFlashSuccess {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.9);
+        border-color: #10B981;
+      }
+      100% {
+        box-shadow: 0 0 0 14px rgba(16, 185, 129, 0);
+        border-color: #E2E8F0;
+      }
+    }
+    @keyframes scanFlashError {
+      0% {
+        box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.9);
+        border-color: #F43F5E;
+      }
+      100% {
+        box-shadow: 0 0 0 14px rgba(244, 63, 94, 0);
+        border-color: #E2E8F0;
+      }
+    }
+    .webcam-flash-success {
+      animation: scanFlashSuccess 0.55s ease-out;
+    }
+    .webcam-flash-error {
+      animation: scanFlashError 0.55s ease-out;
+    }
+  </style>
+</head>
+<body class="bg-[#EEF2F6] text-slate-900 font-sans antialiased min-h-screen flex flex-col selection:bg-[#0F294A] selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- 1. ADMIN & COORDINATOR LOGIN GATEWAY                                  -->
+  <!-- ===================================================================== -->
+  <section id="admin-login-gateway" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 view-enter">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-[0_24px_60px_-15px_rgba(15,41,74,0.18)] overflow-hidden">
+
+      <!-- Institutional Navy Header -->
+      <div class="bg-[#0F294A] text-white p-6 sm:p-7 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white/10 border border-white/15 text-[10px] font-bold tracking-wider uppercase text-emerald-300">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            CARD-MRI Development Institute
+          </div>
+          <span class="font-mono text-[10px] text-slate-300">CMDI-OJT ADMIN</span>
+        </div>
+        <h1 class="font-display text-2xl font-bold tracking-tight">Admin &amp; Kiosk Portal</h1>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Authorized staff credentials required. Sign in with your coordinator email.
+        </p>
+      </div>
+
+      <!-- Admin Login / Registration Body -->
+      <div class="p-6 sm:p-7 space-y-4">
+        <div id="gateway-auth-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium leading-relaxed"></div>
+
+        <div class="p-3 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 text-[11px] text-slate-600 flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#0F294A] shrink-0"></span>
+          <span>Unlocks the <b>PC Kiosk QR Scanner</b>, Sick Leave Queue &amp; Intern Roster.</span>
+        </div>
+
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          <button type="button" onclick="setAdminAuthMode('login')" id="adm-auth-tab-login" class="py-2 rounded-lg transition bg-white text-[#0F294A] shadow-2xs">Admin Sign In</button>
+          <button type="button" onclick="setAdminAuthMode('register')" id="adm-auth-tab-register" class="py-2 rounded-lg transition text-slate-500 hover:text-slate-800">Create Admin Account</button>
+        </div>
+
+        <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-3.5 text-xs">
+          <div>
+            <label for="adm-login-email" class="block font-semibold text-slate-700 mb-1">Coordinator / Admin Email</label>
+            <input
+              type="email"
+              id="adm-login-email"
+              required
+              placeholder="admin@gmail.com"
+              class="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0F294A] focus:bg-white transition"
+            />
+            <p class="text-[10px] text-slate-400 mt-1">Coordinator email credentials required.</p>
+          </div>
+
+          <div>
+            <label for="adm-login-password" class="block font-semibold text-slate-700 mb-1">Admin Password</label>
+            <div class="relative">
+              <input
+                type="password"
+                id="adm-login-password"
+                required
+                class="w-full px-3.5 py-2.5 pr-10 bg-[#F8FAFC] border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0F294A] focus:bg-white transition"
+              />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('adm-login-password', this)"
+                aria-label="Show password"
+                title="Show password"
+                class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-[#0F294A] transition"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-[#0F294A] hover:bg-slate-800 text-white font-semibold transition shadow-2xs">
+            Sign In to Admin &amp; Kiosk Portal
+          </button>
+        </form>
+
+        <form id="admin-register-form" onsubmit="handleAdminRegister(event)" class="hidden space-y-3.5 text-xs">
+          <div>
+            <label for="adm-reg-name" class="block font-semibold text-slate-700 mb-1">Full Name</label>
+            <input type="text" id="adm-reg-name" required placeholder="Your full name" class="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0F294A] focus:bg-white transition" />
+          </div>
+          <div>
+            <label for="adm-reg-email" class="block font-semibold text-slate-700 mb-1">Official Email</label>
+            <input type="email" id="adm-reg-email" required placeholder="admin@gmail.com" class="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0F294A] focus:bg-white transition" />
+          </div>
+          <div>
+            <label for="adm-reg-password" class="block font-semibold text-slate-700 mb-1">Password (6+ chars: A-Z, a-z, 0-9 &amp; symbol)</label>
+            <div class="relative">
+              <input type="password" id="adm-reg-password" required minlength="6" placeholder="e.g. Admin@2026" class="w-full px-3.5 py-2.5 pr-10 bg-[#F8FAFC] border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0F294A] focus:bg-white transition" />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('adm-reg-password', this)"
+                aria-label="Show password"
+                title="Show password"
+                class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-[#0F294A] transition"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="adm-reg-code" class="block font-semibold text-slate-700 mb-1">Admin Registration Code</label>
+            <div class="relative">
+              <input type="password" id="adm-reg-code" required placeholder="Given by the system owner" class="w-full px-3.5 py-2.5 pr-10 bg-[#F8FAFC] border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#0F294A] focus:bg-white transition" />
+              <button
+                type="button"
+                onclick="togglePasswordVisibility('adm-reg-code', this)"
+                aria-label="Show password"
+                title="Show password"
+                class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-[#0F294A] transition"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white font-semibold transition">Create Admin Account</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 2. AUTHENTICATED ADMIN APPLICATION SHELL                              -->
+  <!-- ===================================================================== -->
+  <div id="authenticated-app-shell" class="hidden flex-1 flex flex-col view-enter">
+
+    <!-- Top Context & Session Bar -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-2.5">
+      <div class="max-w-[1380px] mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-[#0F294A] text-white font-display font-bold text-xs flex items-center justify-center tracking-tight shadow-xs">
+            CMDI
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-display font-bold text-sm sm:text-base text-[#0F294A] tracking-tight">
+                CMDI-OJT Admin &amp; Kiosk Portal
+              </span>
+              <span id="topbar-role-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#0F294A] text-white">
+                ADMIN COORDINATOR
+              </span>
+            </div>
+            <p id="topbar-user-subtitle" class="text-[11px] text-slate-500">
+              CARD-MRI Development Institute • Coordinator Console
+            </p>
+          </div>
+        </div>
+
+        <button type="button" id="admin-profile-btn" onclick="toggleAdminProfile(true)" class="flex px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-[#0F294A] items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+          <span>Profile</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Global Toast Notification -->
+    <div id="global-toast" class="pointer-events-none fixed bottom-5 right-5 z-50 transition-all duration-300 opacity-0 translate-y-2">
+      <div class="bg-[#0F294A] text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2.5 border border-white/10">
+        <span id="global-toast-dot" class="w-2 h-2 rounded-full bg-[#059669]"></span>
+        <span id="global-toast-text">Notification</span>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ADMIN & PC KIOSK SCANNER DASHBOARD                                  -->
+    <!-- =================================================================== -->
+    <main id="admin-dashboard-view" class="flex-1 max-w-[1380px] w-full mx-auto p-4 sm:p-6 space-y-6 view-enter">
+      <!-- LIVE LOCATION-OFF ALERT BANNER -->
+      <div id="admin-location-blocked-alert" class="hidden bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 shadow-xs space-y-2"></div>
+
+      <!-- 1. PC KIOSK QR SCANNER MODULE -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-white bg-[#0F294A] px-2.5 py-0.5 rounded-md">
+                PC Kiosk QR Scanner
+              </span>
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80">
+                ⚡ High-Speed 30 FPS + Native BarcodeDetector
+              </span>
+              <span class="text-xs text-slate-500 font-mono" id="kiosk-live-clock">
+                Loading live clock...
+              </span>
+            </div>
+            <h2 class="font-display text-lg font-bold text-[#0F294A] mt-1">
+              Scan Student Mobile QR Pass (Time-In / Time-Out)
+            </h2>
+            <p class="text-xs text-slate-500">
+              Verifies active shift pass, single-use token burn, and 1-to-1 phone hardware lock.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#059669]">
+              <span class="w-2 h-2 rounded-full bg-[#059669] animate-pulse"></span>
+              <span>Auto Time-In / Time-Out</span>
+            </div>
+
+            <button
+              type="button"
+              onclick="quickVerifyLatestStudentPass()"
+              id="quick-verify-pass-btn"
+              class="hidden px-3.5 py-2 rounded-xl bg-[#ECFDF5] hover:bg-emerald-100 border border-emerald-300 text-xs font-semibold text-[#059669] transition flex items-center gap-1.5"
+            >
+              <span class="w-2 h-2 rounded-full bg-[#059669] animate-ping"></span>
+              <span id="quick-verify-pass-label">Quick-Verify Active Student QR</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="togglePcWebcam()"
+              id="toggle-webcam-btn"
+              class="px-3.5 py-2 rounded-xl bg-[#0F294A] hover:bg-slate-800 text-white text-xs font-semibold transition flex items-center gap-2 shadow-2xs"
+            >
+              <span id="webcam-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="webcam-btn-label">Start Webcam Scanner</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="kiosk-mode-banner" class="mt-4 px-4 py-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 font-semibold text-[#059669]">
+            <span id="kiosk-mode-indicator-dot" class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
+            <span id="kiosk-mode-title">UNIFIED SMART SCANNER: AUTO TIME-IN &amp; TIME-OUT</span>
+          </div>
+          <span id="kiosk-mode-desc" class="text-[11px] text-slate-600">
+            No need to switch modes — automatically records <b>TIME IN</b> on first scan and <b>TIME OUT</b> when already timed in.
+          </span>
+        </div>
+
+        <div class="pt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <!-- Left: Webcam Viewport -->
+          <div class="lg:col-span-5 flex flex-col">
+            <div id="webcam-box" class="flex-1 min-h-[240px] rounded-2xl border-2 border-slate-200 bg-slate-950 text-white p-3.5 flex flex-col items-center justify-center relative overflow-hidden transition-colors">
+              <div id="pc-webcam-reader" class="w-full h-full hidden"></div>
+              <div id="webcam-placeholder" class="text-center space-y-2.5 px-4">
+                <div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 mx-auto flex items-center justify-center text-emerald-400">
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                </div>
+                <p class="text-xs font-semibold text-white">Kiosk Webcam Standby</p>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                  Click <b>Start Webcam Scanner</b> to scan a student's mobile QR, or paste/scan the QR payload on the right.
+                </p>
+              </div>
+            </div>
+            <div id="webcam-camera-controls" class="hidden mt-2 flex items-center justify-between gap-2 text-[11px]">
+              <span id="webcam-active-camera-label" class="font-mono text-[10px] text-slate-500 truncate">Camera Active</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onclick="switchWebcamCamera()"
+                  id="switch-camera-btn"
+                  class="hidden px-2.5 py-1 rounded-lg border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 text-[10px] font-semibold text-[#0F294A] transition"
+                >
+                  Switch Camera
+                </button>
+                <button
+                  type="button"
+                  onclick="scanUploadedQrImage()"
+                  class="px-2.5 py-1 rounded-lg border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 text-[10px] font-semibold text-[#0F294A] transition"
+                >
+                  Scan Image
+                </button>
+                <input type="file" id="qr-image-file-input" accept="image/*" class="hidden" onchange="handleQrImageSelected(event)" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Manual / USB Barcode Gun Input & Verification Result Banner -->
+          <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
+            <form onsubmit="handleManualScannerSubmit(event)" class="space-y-2">
+              <label for="pc-scanner-token-input" id="pc-scanner-input-label" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                USB Barcode Gun / Manual Time-In QR Verification
+              </label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  id="pc-scanner-token-input"
+                  placeholder="Paste live Dynamic QR payload (e.g. CMDI-DYN|2023-01482|...)"
+                  class="flex-1 bg-[#F8FAFC] border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-800 focus:outline-none focus:border-[#0F294A] focus:bg-white transition"
+                />
+                <button type="submit" id="pc-verify-submit-btn" class="px-5 py-2.5 rounded-xl bg-[#0F294A] hover:bg-slate-800 text-white text-xs font-semibold transition shrink-0 shadow-2xs">
+                  Verify Time-In QR
+                </button>
+              </div>
+            </form>
+
+            <div id="pc-scan-feedback" class="flex-1 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 flex flex-col justify-center">
+              <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
+                <span>Awaiting Student Live Dynamic QR Pass</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+                Each student presents a <b>30s auto-rotating Dynamic QR</b> verified against their bound device &amp; OJT geofence. Instant full-frame scanner locks on as soon as the QR appears.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. EXECUTIVE KPI SUMMARY CARDS -->
+      <section id="admin-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+
+      <!-- 3. APPROVAL QUEUE (SICK LEAVE & EXCUSES) -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#0F294A]">Sick Leave &amp; Excuse Queue</h3>
+            <p class="text-[11px] text-slate-400">Regular QR shifts auto-verify; review student absence filings here.</p>
+          </div>
+          <span id="excuse-queue-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+            0 Pending
+          </span>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#F8FAFC] border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-3.5">Intern &amp; Date</th>
+                <th class="py-2.5 px-3.5">Reason</th>
+                <th class="py-2.5 px-3.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="admin-excuses-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. LIVE AUTO-VERIFIED ATTENDANCE LEDGER -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#0F294A]">Live Auto-Verified Attendance Ledger</h3>
+            <p class="text-[11px] text-slate-400">Real-time record of cryptographically scanned Time-In &amp; Time-Out QR passes.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <a
+              href="/api/admin/export-mining-csv"
+              download="cmdi_ojt_mining_dataset.tab"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold transition-colors"
+              title="Download Orange3-ready CRISP-DM dataset (.tab)"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Export Orange3 (.tab)
+            </a>
+            <div class="relative w-full sm:w-64">
+            <input
+              type="text"
+              id="admin-search-input"
+              oninput="renderAdminDashboard()"
+              placeholder="Filter by name, ID, or date..."
+              class="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]"
+            />
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#F8FAFC] border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-4">Intern &amp; Email</th>
+                <th class="py-2.5 px-4">Date</th>
+                <th class="py-2.5 px-4">Time In</th>
+                <th class="py-2.5 px-4">Time Out</th>
+                <th class="py-2.5 px-4">Rendered</th>
+                <th class="py-2.5 px-4">Bound Device</th>
+                <th class="py-2.5 px-4">Verification Status</th>
+              </tr>
+            </thead>
+            <tbody id="admin-logs-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. REGISTERED CMDI INTERN ROSTER & HARDWARE CONTROL -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs space-y-3">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#0F294A]">Registered CMDI Intern Roster, Bound Devices &amp; Live Location</h3>
+          <p class="text-[11px] text-slate-400">Live-synced with each student's phone GPS &amp; Dynamic QR; see who is nearby or outside the OJT site.</p>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#F8FAFC] border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 px-4">Student ID</th>
+                <th class="py-2.5 px-4">Full Name &amp; Email</th>
+                <th class="py-2.5 px-4">Locked Hardware ID</th>
+                <th class="py-2.5 px-4">Live Phone Location</th>
+                <th class="py-2.5 px-4">Department &amp; Supervisor</th>
+                <th class="py-2.5 px-4">OJT Hours Progress</th>
+                <th class="py-2.5 px-4 text-right">Device Control</th>
+              </tr>
+            </thead>
+            <tbody id="admin-roster-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Admin Profile Side Panel -->
+  <div id="admin-profile-panel" class="hidden fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="toggleAdminProfile(false)"></div>
+    <aside class="absolute top-0 right-0 h-full w-full max-w-xs bg-white shadow-xl p-5 flex flex-col gap-4 overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg font-bold text-[#0F294A]">Admin Profile</h2>
+        <button type="button" onclick="toggleAdminProfile(false)" aria-label="Close" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+      </div>
+      <div class="text-xs">
+        <p id="admin-profile-name" class="font-semibold text-slate-800"></p>
+        <p id="admin-profile-email" class="text-slate-500 break-all"></p>
+      </div>
+
+      <!-- Geolocation & OJT Geofence Checking (inside Admin Profile) -->
+      <div class="border-t border-slate-200 pt-4 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-display text-sm font-bold text-[#0F294A]">Geofence Settings</h3>
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0F294A] cursor-pointer select-none">
+            <input type="checkbox" id="geo-enabled-toggle" checked class="w-3.5 h-3.5 rounded border-slate-300 text-[#059669] focus:ring-[#059669]" />
+            <span>Enabled</span>
+          </label>
+        </div>
+        <p class="text-[10px] text-slate-400">Allowed OJT site location &amp; radius for student Dynamic QR.</p>
+        <div>
+          <label for="geo-site-name" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">OJT Site Name</label>
+          <input type="text" id="geo-site-name" placeholder="CMDI OJT Site" class="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0F294A]" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="geo-lat-input" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Latitude</label>
+            <input type="number" step="any" id="geo-lat-input" placeholder="14.187700" class="w-full px-2.5 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:border-[#0F294A]" />
+          </div>
+          <div>
+            <label for="geo-lng-input" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Longitude</label>
+            <input type="number" step="any" id="geo-lng-input" placeholder="121.125100" class="w-full px-2.5 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:border-[#0F294A]" />
+          </div>
+        </div>
+        <div>
+          <label for="geo-radius-input" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Radius (Meters)</label>
+          <input type="number" min="10" max="50000" id="geo-radius-input" value="150" class="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl text-xs font-mono text-slate-800 focus:outline-none focus:border-[#0F294A]" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="geo-gps-btn" onclick="useCurrentAdminLocation()" class="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-[#F8FAFC] hover:bg-slate-100 text-[11px] font-semibold text-[#0F294A] transition cursor-pointer">
+            Use My GPS
+          </button>
+          <button type="button" id="geo-save-btn" onclick="saveAdminGeoSettings()" class="flex-1 px-2.5 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 active:scale-[0.98] text-white text-[11px] font-semibold transition cursor-pointer">
+            Save
+          </button>
+        </div>
+        <p id="geo-save-status" class="text-[10px] text-slate-500 hidden"></p>
+      </div>
+      <form id="admin-password-form" onsubmit="resetAdminPassword(event)" class="border-t border-slate-200 pt-4 space-y-2.5 text-xs">
+        <h3 class="font-display text-sm font-bold text-[#0F294A]">Reset Password</h3>
+        <div>
+          <label for="adm-current-password" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Current Password</label>
+          <div class="relative">
+            <input type="password" id="adm-current-password" required autocomplete="current-password" class="w-full px-3 py-2 pr-9 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]" />
+            <button type="button" onclick="togglePasswordVisibility('adm-current-password', this)" aria-label="Show password" title="Show password" class="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-400 hover:text-[#0F294A] transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="adm-new-password" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">New Password</label>
+          <div class="relative">
+            <input type="password" id="adm-new-password" required minlength="6" autocomplete="new-password" class="w-full px-3 py-2 pr-9 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]" />
+            <button type="button" onclick="togglePasswordVisibility('adm-new-password', this)" aria-label="Show password" title="Show password" class="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-400 hover:text-[#0F294A] transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="adm-confirm-password" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Confirm New Password</label>
+          <div class="relative">
+            <input type="password" id="adm-confirm-password" required minlength="6" autocomplete="new-password" class="w-full px-3 py-2 pr-9 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0F294A]" />
+            <button type="button" onclick="togglePasswordVisibility('adm-confirm-password', this)" aria-label="Show password" title="Show password" class="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-400 hover:text-[#0F294A] transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+            </button>
+          </div>
+        </div>
+        <p id="admin-password-msg" role="status" class="text-[11px] font-medium"></p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0F294A] hover:bg-slate-800 text-white font-semibold">Update Password</button>
+      </form>
+      <div class="mt-auto flex justify-center">
+        <button type="button" onclick="handleAdminLogout()" class="px-3 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700">Sign Out</button>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const ADMIN_SESSION_KEY = 'cmdi_ojt_admin_session_v1';
+    const CMDI_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+    const APP_TIME_ZONE = 'Asia/Manila';
+
+    function getDateStr(dateObj) {
+      return dateObj.toLocaleDateString('en-CA', { timeZone: APP_TIME_ZONE });
+    }
+
+    function getTodayDateStr() {
+      return getDateStr(new Date());
+    }
+
+    function formatDuration(hours) {
+      const mins = Math.round((Number(hours) || 0) * 60);
+      return `${Math.floor(mins / 60)} hr ${mins % 60} min`;
+    }
+
+    function formatDurationCompact(hours) {
+      const mins = Math.round((Number(hours) || 0) * 60);
+      return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+    }
+
+    function formatTime12WithSec(dateObj) {
+      return dateObj.toLocaleTimeString('en-US', {
+        timeZone: APP_TIME_ZONE,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+    }
+
+    function buildSeedDatabase() {
+      return { users: [], admins: [], tokens: [], attendanceLogs: [], excuses: [] };
+    }
+
+    const API_ADAPTER = {
+      async fetchDatabase() {
+        try {
+          const res = await fetch('/api/admin/db', { cache: 'no-store' });
+          if (res.status === 401) {
+            if (sessionState.authenticated) {
+              sessionState.authenticated = false;
+              sessionState.adminUser = null;
+              saveSessionState();
+              renderRootShell();
+              showGatewayError('Please sign in again.');
+            }
+            return buildSeedDatabase();
+          }
+          if (!res.ok) return sharedDb;
+          const data = await res.json();
+          return { ...buildSeedDatabase(), ...data };
+        } catch (err) {
+          console.error('Database fetch error:', err);
+          return sharedDb || buildSeedDatabase();
+        }
+      },
+
+      async commitDatabase(dbSnapshot) {
+        try {
+          const res = await fetch('/api/admin/db', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dbSnapshot)
+          });
+          return res.ok;
+        } catch (err) {
+          console.error('Database commit error:', err);
+          return false;
+        }
+      }
+    };
+
+    async function apiPost(url, payload) {
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload || {})
+        });
+        return await res.json();
+      } catch (err) {
+        return { ok: false, error: 'Cannot reach the server. Make sure server.py is running.' };
+      }
+    }
+
+    let sharedDb = buildSeedDatabase();
+    let sessionState = loadSessionState();
+    let html5QrScanner = null;
+    let isWebcamRunning = false;
+    let availableCameras = [];
+    let activeCameraIndex = 0;
+    let lastScannedCode = '';
+    let lastScannedTime = 0;
+    let kioskScanMode = 'AUTO';
+
+    function defaultSessionState() {
+      return {
+        authenticated: false,
+        adminAuthMode: 'login',
+        adminUser: null
+      };
+    }
+
+    function loadSessionState() {
+      try {
+        const raw = localStorage.getItem(ADMIN_SESSION_KEY);
+        if (!raw) return defaultSessionState();
+        return { ...defaultSessionState(), ...JSON.parse(raw) };
+      } catch (e) {
+        return defaultSessionState();
+      }
+    }
+
+    function saveSessionState() {
+      try {
+        localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(sessionState));
+      } catch (e) {}
+    }
+
+    async function syncFromSharedDb() {
+      if (!sessionState.authenticated) return;
+      sharedDb = await API_ADAPTER.fetchDatabase();
+    }
+
+    setInterval(async () => {
+      if (!sessionState.authenticated) return;
+      const before = JSON.stringify(sharedDb);
+      await syncFromSharedDb();
+      if (sessionState.authenticated && JSON.stringify(sharedDb) !== before) {
+        renderAdminDashboard();
+      }
+    }, 3000);
+
+    function showGlobalToast(message, isWarning = false) {
+      const toast = document.getElementById('global-toast');
+      const textEl = document.getElementById('global-toast-text');
+      const dotEl = document.getElementById('global-toast-dot');
+      if (!toast || !textEl) return;
+
+      textEl.textContent = message;
+      if (dotEl) {
+        dotEl.className = isWarning ? 'w-2 h-2 rounded-full bg-rose-400' : 'w-2 h-2 rounded-full bg-[#059669]';
+      }
+
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._globalToastTimer);
+      window._globalToastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    function clearGatewayError() {
+      const errBox = document.getElementById('gateway-auth-error');
+      if (errBox) errBox.classList.add('hidden');
+    }
+
+    function validatePasswordStrength(password) {
+      if (!password || password.length < 6) {
+        return 'Password must be at least 6 characters.';
+      }
+      if (!(/[A-Z]/.test(password) && /[a-z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password))) {
+        return 'Password must include uppercase, lowercase, number, and symbol.';
+      }
+      return '';
+    }
+
+    function showGatewayError(message) {
+      const errBox = document.getElementById('gateway-auth-error');
+      if (!errBox) return;
+      errBox.textContent = message;
+      errBox.classList.remove('hidden');
+    }
+
+    function setAdminAuthMode(mode) {
+      const reg = mode === 'register';
+      sessionState.adminAuthMode = reg ? 'register' : 'login';
+      saveSessionState();
+      const on = 'py-2 rounded-lg transition bg-white text-[#0F294A] shadow-2xs';
+      const off = 'py-2 rounded-lg transition text-slate-500 hover:text-slate-800';
+      document.getElementById('admin-login-form').classList.toggle('hidden', reg);
+      document.getElementById('admin-register-form').classList.toggle('hidden', !reg);
+      document.getElementById('adm-auth-tab-login').className = reg ? off : on;
+      document.getElementById('adm-auth-tab-register').className = reg ? on : off;
+      clearGatewayError();
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      clearGatewayError();
+      const email = (document.getElementById('adm-login-email')?.value || '').trim().toLowerCase();
+      const password = document.getElementById('adm-login-password')?.value || '';
+
+      if (!CMDI_EMAIL_REGEX.test(email)) {
+        showGatewayError('Please enter a valid email address.');
+        return;
+      }
+      const result = await apiPost('/api/admin/login', { email, password });
+      if (!result.ok) {
+        showGatewayError(result.error);
+        return;
+      }
+      await startAdminSession(result.account);
+    }
+
+    async function handleAdminRegister(e) {
+      e.preventDefault();
+      clearGatewayError();
+      const fullName = (document.getElementById('adm-reg-name')?.value || '').trim();
+      const email = (document.getElementById('adm-reg-email')?.value || '').trim().toLowerCase();
+      const password = document.getElementById('adm-reg-password')?.value || '';
+      const code = document.getElementById('adm-reg-code')?.value || '';
+
+      if (!fullName) { showGatewayError('Please enter your full name.'); return; }
+      if (!CMDI_EMAIL_REGEX.test(email)) { showGatewayError('Please enter a valid email address.'); return; }
+      const pwError = validatePasswordStrength(password);
+      if (pwError) { showGatewayError(pwError); return; }
+
+      const result = await apiPost('/api/admin/register', { fullName, email, password, code });
+      if (!result.ok) {
+        showGatewayError(result.error);
+        return;
+      }
+      await startAdminSession(result.account);
+    }
+
+    async function startAdminSession(admin) {
+      sessionState.authenticated = true;
+      sessionState.adminUser = { email: admin.email, name: admin.fullName };
+      saveSessionState();
+      await syncFromSharedDb();
+      renderRootShell();
+      showGlobalToast(`Admin & Kiosk session active (${admin.fullName})`);
+    }
+
+    function toggleAdminProfile(open) {
+      document.getElementById('admin-password-form').reset();
+      document.getElementById('admin-password-msg').textContent = '';
+      document.getElementById('admin-profile-name').textContent = sessionState.adminUser?.name || '';
+      document.getElementById('admin-profile-email').textContent = sessionState.adminUser?.email || '';
+      document.getElementById('admin-profile-panel').classList.toggle('hidden', !open);
+    }
+
+    async function resetAdminPassword(e) {
+      e.preventDefault();
+      const msg = document.getElementById('admin-password-msg');
+      const say = (text, ok = false) => {
+        msg.textContent = text;
+        msg.style.color = ok ? '#059669' : '#BE123C';
+      };
+      const current = document.getElementById('adm-current-password').value;
+      const next = document.getElementById('adm-new-password').value;
+      const confirmNext = document.getElementById('adm-confirm-password').value;
+
+      const pwError = validatePasswordStrength(next);
+      if (pwError) return say(pwError);
+      if (next !== confirmNext) return say('New passwords do not match.');
+      if (next === current) return say('Choose a different password.');
+
+      const result = await apiPost('/api/admin/change-password', { currentPassword: current, newPassword: next });
+      if (!result.ok) return say(result.error);
+      document.getElementById('admin-password-form').reset();
+      say('Password updated successfully.', true);
+    }
+
+    let fastVideoStream = null;
+    let fastScanRafId = null;
+    let isScanRequestInFlight = false;
+
+    function stopAllWebcamEngines() {
+      if (fastScanRafId !== null) {
+        cancelAnimationFrame(fastScanRafId);
+        fastScanRafId = null;
+      }
+      if (fastVideoStream) {
+        fastVideoStream.getTracks().forEach(t => t.stop());
+        fastVideoStream = null;
+      }
+      const readerEl = document.getElementById('pc-webcam-reader');
+      if (readerEl && document.getElementById('fast-qr-video')) {
+        readerEl.innerHTML = '';
+      }
+      if (html5QrScanner && isWebcamRunning) {
+        html5QrScanner.stop().catch(() => {});
+      }
+      isWebcamRunning = false;
+    }
+
+    function cleanupActiveMedia() {
+      stopAllWebcamEngines();
+      resetWebcamButtonUI();
+      if (html5QrScanner) {
+        try {
+          html5QrScanner.clear();
+        } catch (e) {}
+      }
+    }
+
+    async function handleAdminLogout() {
+      cleanupActiveMedia();
+      toggleAdminProfile(false);
+      sessionState.authenticated = false;
+      sessionState.adminUser = null;
+      await apiPost('/api/admin/logout');
+      sharedDb = buildSeedDatabase();
+      saveSessionState();
+      renderRootShell();
+    }
+
+    function renderRootShell() {
+      const gatewayEl = document.getElementById('admin-login-gateway');
+      const appShellEl = document.getElementById('authenticated-app-shell');
+      const subtitleEl = document.getElementById('topbar-user-subtitle');
+
+      if (!gatewayEl || !appShellEl) return;
+
+      if (!sessionState.authenticated) {
+        gatewayEl.classList.remove('hidden');
+        appShellEl.classList.add('hidden');
+        setAdminAuthMode(sessionState.adminAuthMode || 'login');
+        return;
+      }
+
+      gatewayEl.classList.add('hidden');
+      appShellEl.classList.remove('hidden');
+
+      const admin = sessionState.adminUser || { name: 'Coordinator', email: 'admin@cmdi.edu.ph' };
+      if (subtitleEl) {
+        subtitleEl.textContent = `${admin.name} • ${admin.email}`;
+      }
+
+      updateKioskScanModeUI();
+      renderAdminDashboard();
+    }
+
+    function getUserTodayLogs(userId) {
+      const today = getTodayDateStr();
+      return sharedDb.attendanceLogs.filter(l => l.userId === userId && l.logDate === today);
+    }
+
+    function getUserTodayLog(userId) {
+      const matching = getUserTodayLogs(userId);
+      return matching.length ? matching[matching.length - 1] : null;
+    }
+
+    function getUserOpenShiftToday(userId) {
+      const matching = getUserTodayLogs(userId);
+      return [...matching].reverse().find(l => l.timeIn && !l.timeOut) || null;
+    }
+
+    function getUserTotalHours(userId) {
+      const sum = sharedDb.attendanceLogs
+        .filter(l => l.userId === userId)
+        .reduce((acc, row) => acc + (Number(row.hoursRendered) || 0), 0);
+      return Number(sum.toFixed(4));
+    }
+
+    function buildQrPayload(studentId, deviceId) {
+      return `CMDI-PASS|${studentId}|${deviceId}`;
+    }
+
+    function updateKioskScanModeUI() {
+      const inputLabel = document.getElementById('pc-scanner-input-label');
+      const submitBtn = document.getElementById('pc-verify-submit-btn');
+      if (inputLabel) {
+        inputLabel.textContent = 'USB Barcode Gun / Manual Smart Time-In & Time-Out QR Verification';
+      }
+      if (submitBtn) {
+        submitBtn.textContent = 'Verify & Log QR';
+        submitBtn.className = 'px-5 py-2.5 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-semibold transition shrink-0 shadow-2xs';
+      }
+      updateQuickVerifyHelper();
+    }
+
+    function setKioskScanMode() {
+      kioskScanMode = 'AUTO';
+      updateKioskScanModeUI();
+    }
+
+    function findQuickVerifyCandidate() {
+      return sharedDb.users.find(u => !!u.boundDeviceId);
+    }
+
+    function updateQuickVerifyHelper() {
+      const btn = document.getElementById('quick-verify-pass-btn');
+      const label = document.getElementById('quick-verify-pass-label');
+      if (!btn || !label) return;
+
+      const candidateStudent = findQuickVerifyCandidate();
+      if (candidateStudent) {
+        const openShift = getUserOpenShiftToday(candidateStudent.id);
+        btn.classList.remove('hidden');
+        label.textContent = `Quick-Verify ${openShift ? 'TIME OUT' : 'TIME IN'} (${candidateStudent.studentId})`;
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    async function quickVerifyLatestStudentPass() {
+      const candidate = findQuickVerifyCandidate();
+      const targetMode = candidate && getUserOpenShiftToday(candidate.id) ? 'TIME_OUT' : 'TIME_IN';
+      const res = await apiPost('/api/admin/quick-verify', { mode: targetMode });
+      if (!res.ok) {
+        setPcFeedback(false, 'QUICK-VERIFY BLOCKED', res.error || 'No eligible student found.');
+        showGlobalToast(res.error || 'Quick-Verify failed', true);
+        return;
+      }
+      await syncFromSharedDb();
+      renderAdminDashboard();
+      const s = res.student;
+      const log = res.log;
+      if (res.mode === 'TIME_IN') {
+        setPcFeedback(true, `TIME IN VERIFIED • ${log.timeIn}`, `${s.fullName} (${s.studentId}) — ${s.department}`);
+        showGlobalToast(`Time In verified for ${s.fullName}`);
+      } else {
+        setPcFeedback(true, `TIME OUT VERIFIED • ${formatDuration(log.hoursRendered)}`, `${s.fullName} (${s.studentId}) completed shift at ${log.timeOut}`);
+        showGlobalToast(`Time Out verified (${formatDuration(log.hoursRendered)})`);
+      }
+    }
+
+    function playScanBeep(isSuccess = true) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isSuccess ? 'sine' : 'sawtooth';
+
+        const now = ctx.currentTime;
+        if (isSuccess) {
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.setValueAtTime(1318.5, now + 0.06);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } else {
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.setValueAtTime(175, now + 0.09);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+        setTimeout(() => ctx.close().catch(() => {}), 350);
+      } catch (e) {}
+    }
+
+    function triggerWebcamFlash(isSuccess) {
+      const box = document.getElementById('webcam-box');
+      if (!box) return;
+      box.classList.remove('webcam-flash-success', 'webcam-flash-error');
+      void box.offsetWidth;
+      box.classList.add(isSuccess ? 'webcam-flash-success' : 'webcam-flash-error');
+    }
+
+    function setPcFeedback(isSuccess, title, subtitle, securityMetaHtml = '') {
+      playScanBeep(isSuccess);
+      triggerWebcamFlash(isSuccess);
+
+      const box = document.getElementById('pc-scan-feedback');
+      if (!box) return;
+      if (isSuccess) {
+        box.className = 'flex-1 rounded-2xl border border-emerald-300 bg-[#ECFDF5] p-4 flex flex-col justify-center transition-all';
+        box.innerHTML = `
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 text-xs font-bold text-[#059669]">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
+              <span>${title}</span>
+            </div>
+            <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-white text-[#059669] border border-emerald-200">
+              ✓ Hardware Verified
+            </span>
+          </div>
+          <p class="text-xs text-slate-800 mt-1.5 font-semibold">${subtitle}</p>
+          ${securityMetaHtml}
+        `;
+      } else {
+        box.className = 'flex-1 rounded-2xl border border-rose-300 bg-rose-50 p-4 flex flex-col justify-center transition-all';
+        box.innerHTML = `
+          <div class="flex items-center gap-2 text-xs font-bold text-rose-700">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>
+            <span>${title}</span>
+          </div>
+          <p class="text-xs text-rose-700/90 mt-1 leading-relaxed">${subtitle}</p>
+          ${securityMetaHtml}
+        `;
+      }
+    }
+
+    async function handleManualScannerSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('pc-scanner-token-input');
+      const val = (input?.value || '').trim().toUpperCase();
+      if (!val) return;
+      await verifyScannedTokenOnPc(val);
+      input.value = '';
+    }
+
+    async function verifyScannedTokenOnPc(rawPayload) {
+      const payload = (rawPayload || '').replace(/[<>"`&]/g, '').trim().toUpperCase();
+      if (!payload || isScanRequestInFlight) return;
+      isScanRequestInFlight = true;
+
+      try {
+        const res = await apiPost('/api/admin/verify-qr', { payload, mode: kioskScanMode });
+        if (!res.ok) {
+          setPcFeedback(false, 'QR SCAN REJECTED', res.error || 'Invalid or expired Dynamic QR.');
+          return;
+        }
+
+        const student = res.student;
+        const log = res.log;
+        const coordsTxt = (res.geoLat != null && res.geoLng != null) ? `${res.geoLat}, ${res.geoLng}` : 'No GPS';
+        const geoLabel = res.geoDist != null
+          ? `QR GPS: <b>${res.geoDist}m from site</b> (${coordsTxt})`
+          : `QR GPS: <b>${coordsTxt}</b>`;
+        const metaHtml = `
+          <div class="mt-2 pt-2 border-t border-emerald-200/70 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-600">
+            <span>Dynamic QR: <b>VERIFIED</b></span>
+            <span>Bound Device: <b>${student.boundDeviceId}</b></span>
+            <span>${geoLabel}</span>
+          </div>
+        `;
+
+        if (res.mode === 'TIME_IN') {
+          setPcFeedback(
+            true,
+            `TIME IN AUTO-VERIFIED • ${log.timeIn}`,
+            `${student.fullName} (${student.studentId}) — ${student.department}`,
+            metaHtml
+          );
+          showGlobalToast(`Time In verified for ${student.fullName}`);
+        } else {
+          setPcFeedback(
+            true,
+            `TIME OUT AUTO-VERIFIED • ${formatDuration(log.hoursRendered)}`,
+            `${student.fullName} (${student.studentId}) completed shift at ${log.timeOut}`,
+            metaHtml
+          );
+          showGlobalToast(`Time Out verified (${formatDuration(log.hoursRendered)})`);
+        }
+
+        await syncFromSharedDb();
+        renderAdminDashboard();
+      } finally {
+        isScanRequestInFlight = false;
+      }
+    }
+
+    function resetWebcamButtonUI() {
+      const readerEl = document.getElementById('pc-webcam-reader');
+      const placeholderEl = document.getElementById('webcam-placeholder');
+      const controlsEl = document.getElementById('webcam-camera-controls');
+      const switchBtn = document.getElementById('switch-camera-btn');
+      const btnLabel = document.getElementById('webcam-btn-label');
+      const dot = document.getElementById('webcam-status-dot');
+      if (readerEl) readerEl.classList.add('hidden');
+      if (placeholderEl) placeholderEl.classList.remove('hidden');
+      if (controlsEl) controlsEl.classList.add('hidden');
+      if (switchBtn) switchBtn.classList.add('hidden');
+      if (btnLabel) btnLabel.textContent = 'Start Webcam Scanner';
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+    }
+
+    function onWebcamQrDecoded(decodedText) {
+      const cleanText = (decodedText || '').trim();
+      if (!cleanText) return;
+      const now = Date.now();
+      if (cleanText === lastScannedCode && now - lastScannedTime < 1400) return;
+      lastScannedCode = cleanText;
+      lastScannedTime = now;
+      verifyScannedTokenOnPc(cleanText);
+    }
+
+    async function startSelectedCameraSession() {
+      const selectedCam = availableCameras[activeCameraIndex];
+      const readerEl = document.getElementById('pc-webcam-reader');
+
+      // Fast path: native BarcodeDetector + requestAnimationFrame (zero qrbox crop, instant lock-on)
+      if ('BarcodeDetector' in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && readerEl) {
+        try {
+          const supportedFormats = typeof BarcodeDetector.getSupportedFormats === 'function'
+            ? await BarcodeDetector.getSupportedFormats()
+            : ['qr_code'];
+          if (supportedFormats.includes('qr_code')) {
+            const preferredConstraints = {
+              ...(selectedCam ? { deviceId: { exact: selectedCam.id } } : { facingMode: 'environment' }),
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              frameRate: { ideal: 30, max: 60 }
+            };
+            try {
+              fastVideoStream = await navigator.mediaDevices.getUserMedia({ video: preferredConstraints, audio: false });
+            } catch (constraintErr) {
+              fastVideoStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
+            const track = fastVideoStream.getVideoTracks()[0];
+            if (track && typeof track.applyConstraints === 'function') {
+              track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+            }
+
+            readerEl.innerHTML = '<video id="fast-qr-video" autoplay playsinline muted class="w-full h-full object-cover rounded-xl"></video>';
+            const videoEl = document.getElementById('fast-qr-video');
+            videoEl.srcObject = fastVideoStream;
+            await videoEl.play();
+
+            const detector = new BarcodeDetector({ formats: ['qr_code'] });
+            let detecting = false;
+            const scanLoop = async () => {
+              if (!fastVideoStream) return;
+              if (!detecting && videoEl.readyState >= 2) {
+                detecting = true;
+                try {
+                  const codes = await detector.detect(videoEl);
+                  if (codes && codes.length > 0 && codes[0].rawValue) {
+                    onWebcamQrDecoded(codes[0].rawValue);
+                  }
+                } catch (e) {}
+                detecting = false;
+              }
+              fastScanRafId = requestAnimationFrame(scanLoop);
+            };
+            fastScanRafId = requestAnimationFrame(scanLoop);
+
+            isWebcamRunning = true;
+            const controlsEl = document.getElementById('webcam-camera-controls');
+            const switchBtn = document.getElementById('switch-camera-btn');
+            const camLabel = document.getElementById('webcam-active-camera-label');
+            if (controlsEl) controlsEl.classList.remove('hidden');
+            if (switchBtn) {
+              if (availableCameras.length > 1) switchBtn.classList.remove('hidden');
+              else switchBtn.classList.add('hidden');
+            }
+            if (camLabel) camLabel.textContent = (track?.label || selectedCam?.label || 'Active Webcam') + ' (Instant HD)';
+            return;
+          }
+        } catch (fastErr) {
+          stopAllWebcamEngines();
+        }
+      }
+
+      // Fallback path: Html5Qrcode full-frame (no qrbox crop, no conflicting videoConstraints)
+      if (!html5QrScanner) {
+        html5QrScanner = new Html5Qrcode('pc-webcam-reader', {
+          experimentalFeatures: {
+            useBarCodeDetectorIfSupported: true
+          },
+          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+          verbose: false
+        });
+      }
+
+      const scanConfig = {
+        fps: 30,
+        disableFlip: false
+      };
+
+      const cameraTarget = selectedCam
+        ? selectedCam.id
+        : { facingMode: 'environment' };
+
+      await html5QrScanner.start(
+        cameraTarget,
+        scanConfig,
+        (decodedText) => onWebcamQrDecoded(decodedText),
+        () => {}
+      );
+
+      isWebcamRunning = true;
+      const controlsEl = document.getElementById('webcam-camera-controls');
+      const switchBtn = document.getElementById('switch-camera-btn');
+      const camLabel = document.getElementById('webcam-active-camera-label');
+      if (controlsEl) controlsEl.classList.remove('hidden');
+      if (switchBtn) {
+        if (availableCameras.length > 1) switchBtn.classList.remove('hidden');
+        else switchBtn.classList.add('hidden');
+      }
+      if (camLabel) {
+        camLabel.textContent = selectedCam?.label || 'Active Webcam';
+      }
+    }
+
+    async function switchWebcamCamera() {
+      if (availableCameras.length < 2 || !isWebcamRunning) return;
+      activeCameraIndex = (activeCameraIndex + 1) % availableCameras.length;
+      try {
+        stopAllWebcamEngines();
+        await startSelectedCameraSession();
+        showGlobalToast(`Switched to ${availableCameras[activeCameraIndex].label || 'next camera'}`);
+      } catch (err) {
+        stopAllWebcamEngines();
+        resetWebcamButtonUI();
+        setPcFeedback(false, 'Camera Switch Failed', err?.message || 'Unable to switch camera stream.');
+      }
+    }
+
+    function scanUploadedQrImage() {
+      const fileInput = document.getElementById('qr-image-file-input');
+      if (fileInput) fileInput.click();
+    }
+
+    async function handleQrImageSelected(event) {
+      const file = event.target?.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      if (typeof Html5Qrcode === 'undefined') {
+        setPcFeedback(false, 'QR Scanner Library Unavailable', 'Unable to decode image file offline.');
+        return;
+      }
+
+      try {
+        if (!html5QrScanner) {
+          html5QrScanner = new Html5Qrcode('pc-webcam-reader', {
+            formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+            verbose: false
+          });
+        }
+        const decodedText = await html5QrScanner.scanFile(file, true);
+        onWebcamQrDecoded(decodedText);
+      } catch (err) {
+        setPcFeedback(false, 'No Valid QR Found in Image', 'Try a clearer, well-lit QR image or paste the QR payload manually.');
+      }
+    }
+
+    async function togglePcWebcam() {
+      const readerEl = document.getElementById('pc-webcam-reader');
+      const placeholderEl = document.getElementById('webcam-placeholder');
+      const btnLabel = document.getElementById('webcam-btn-label');
+      const dot = document.getElementById('webcam-status-dot');
+
+      if (isWebcamRunning) {
+        stopAllWebcamEngines();
+        resetWebcamButtonUI();
+        return;
+      }
+
+      if (!('BarcodeDetector' in window) && typeof Html5Qrcode === 'undefined') {
+        setPcFeedback(
+          false,
+          'QR Scanner Library Unavailable',
+          'Check internet connection or paste the QR payload in the manual input bar.'
+        );
+        return;
+      }
+
+      if (readerEl) readerEl.classList.remove('hidden');
+      if (placeholderEl) placeholderEl.classList.add('hidden');
+      if (btnLabel) btnLabel.textContent = 'Stop Webcam';
+      if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-400 animate-pulse';
+
+      try {
+        if (!availableCameras.length && typeof Html5Qrcode !== 'undefined' && typeof Html5Qrcode.getCameras === 'function') {
+          try {
+            availableCameras = await Html5Qrcode.getCameras();
+            if (availableCameras.length > 0) {
+              const backIdx = availableCameras.findIndex(c => /back|rear|environment/i.test(c.label || ''));
+              activeCameraIndex = backIdx >= 0 ? backIdx : 0;
+            }
+          } catch (camListErr) {
+            availableCameras = [];
+          }
+        }
+        await startSelectedCameraSession();
+      } catch (err) {
+        stopAllWebcamEngines();
+        resetWebcamButtonUI();
+        const reason = (err && err.message) ? err.message : 'Camera permission denied or no camera hardware detected.';
+        setPcFeedback(
+          false,
+          'Webcam Scanner Could Not Start',
+          `${reason} You can also use "Scan Image", paste the QR payload above, or click "Quick-Verify Active Student QR".`
+        );
+      }
+    }
+
+    function openProofModal(excuseId) {
+      const ex = (sharedDb.excuses || []).find(e => e.id === excuseId);
+      if (!ex || !ex.proofImage) return;
+      const modal = document.getElementById('proof-lightbox-modal');
+      const img = document.getElementById('proof-lightbox-img');
+      const meta = document.getElementById('proof-lightbox-meta');
+      if (!modal || !img) return;
+      img.src = ex.proofImage;
+      if (meta) meta.textContent = `${ex.reasonType || 'Excuse'} • ${ex.excuseDate || ''} — ${ex.details || ''}`;
+      modal.classList.remove('hidden');
+    }
+
+    function closeProofModal() {
+      const modal = document.getElementById('proof-lightbox-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function handleAdminExcuseDecision(excuseId, decision) {
+      await syncFromSharedDb();
+      const excuse = sharedDb.excuses.find(ex => ex.id === excuseId);
+      if (!excuse) return;
+      excuse.status = decision;
+
+      if (decision === 'Approved') {
+        sharedDb.attendanceLogs.push({
+          id: Date.now(),
+          userId: excuse.userId,
+          logDate: excuse.excuseDate,
+          timeIn: 'EXCUSED',
+          timeOut: 'EXCUSED',
+          hoursRendered: 0,
+          verifiedDeviceId: 'ADMIN-OVERRIDE',
+          status: 'Excused (Admin Approved)',
+          notes: `${excuse.reasonType}: ${excuse.details}`
+        });
+      }
+
+      await API_ADAPTER.commitDatabase(sharedDb);
+      renderAdminDashboard();
+      showGlobalToast(`Excuse filing ${decision.toLowerCase()}`);
+    }
+
+    async function adminResetUserDevice(userId) {
+      await syncFromSharedDb();
+      const user = sharedDb.users.find(u => u.id === userId);
+      if (!user) return;
+      user.boundDeviceId = '';
+      user.boundDeviceName = 'Unbound (Will bind on next student login)';
+      await API_ADAPTER.commitDatabase(sharedDb);
+      renderAdminDashboard();
+      showGlobalToast(`Cleared device lock for ${user.fullName}`);
+    }
+
+    async function adminUnblockStudentLocation(userId) {
+      const res = await apiPost('/api/admin/unblock-location', { userId });
+      if (!res.ok) {
+        showGlobalToast(res.error || 'Failed to unblock student', true);
+        return;
+      }
+      await syncFromSharedDb();
+      renderAdminDashboard();
+      showGlobalToast(`Unblocked location lock for ${res.student?.fullName || 'student'}`);
+    }
+
+    function useCurrentAdminLocation() {
+      if (!navigator.geolocation) {
+        showGlobalToast('Geolocation not supported by this browser', true);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const latEl = document.getElementById('geo-lat-input');
+          const lngEl = document.getElementById('geo-lng-input');
+          if (latEl) latEl.value = pos.coords.latitude.toFixed(6);
+          if (lngEl) lngEl.value = pos.coords.longitude.toFixed(6);
+          showGlobalToast('Current GPS coordinates filled! Click Save to apply.');
+        },
+        (err) => {
+          showGlobalToast(err.code === 1 ? 'Location permission denied' : 'Unable to read GPS location', true);
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    let geoInputsInitialized = false;
+
+    async function saveAdminGeoSettings() {
+      const btn = document.getElementById('geo-save-btn');
+      const statusEl = document.getElementById('geo-save-status');
+      const enabled = !!document.getElementById('geo-enabled-toggle')?.checked;
+      const siteName = (document.getElementById('geo-site-name')?.value || '').trim() || 'CMDI OJT Site';
+      const latRaw = (document.getElementById('geo-lat-input')?.value || '').trim();
+      const lngRaw = (document.getElementById('geo-lng-input')?.value || '').trim();
+      const radiusMeters = parseInt(document.getElementById('geo-radius-input')?.value || '150', 10) || 150;
+
+      const latNum = latRaw === '' ? null : Number(latRaw);
+      const lngNum = lngRaw === '' ? null : Number(lngRaw);
+      if (latNum !== null && (!Number.isFinite(latNum) || latNum < -90 || latNum > 90)) {
+        showGlobalToast('Invalid Latitude (must be between -90 and 90)', true);
+        return;
+      }
+      if (lngNum !== null && (!Number.isFinite(lngNum) || lngNum < -180 || lngNum > 180)) {
+        showGlobalToast('Invalid Longitude (must be between -180 and 180)', true);
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+      }
+
+      try {
+        const res = await apiPost('/api/admin/geo-settings', {
+          enabled,
+          siteName,
+          latitude: latNum,
+          longitude: lngNum,
+          radiusMeters
+        });
+
+        if (!res.ok) {
+          if (statusEl) {
+            statusEl.className = 'text-[11px] font-semibold text-rose-600';
+            statusEl.textContent = res.error || 'Failed to save geofence settings.';
+          }
+          showGlobalToast(res.error || 'Failed to save geofence settings', true);
+          return;
+        }
+
+        sharedDb.geoSettings = res.geoSettings;
+        geoInputsInitialized = false;
+        renderAdminDashboard();
+
+        if (statusEl) {
+          statusEl.className = 'text-[11px] font-semibold text-[#059669]';
+          const coordsTxt = res.geoSettings.latitude != null
+            ? `${res.geoSettings.latitude}, ${res.geoSettings.longitude} • ${res.geoSettings.radiusMeters}m`
+            : 'No coordinates set yet';
+          statusEl.textContent = `✓ Saved: ${res.geoSettings.siteName} (${coordsTxt})`;
+        }
+        if (btn) {
+          btn.textContent = 'Saved ✓';
+          setTimeout(() => {
+            if (btn) btn.textContent = 'Save';
+          }, 1500);
+        }
+        showGlobalToast('Geolocation & geofence settings saved!');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function renderAdminDashboard() {
+      updateQuickVerifyHelper();
+
+      const blockedUsers = (sharedDb.users || []).filter(u => u.locationBlocked);
+      const blockedAlertEl = document.getElementById('admin-location-blocked-alert');
+      if (blockedAlertEl) {
+        if (blockedUsers.length > 0) {
+          blockedAlertEl.classList.remove('hidden');
+          blockedAlertEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-rose-700 font-bold text-xs uppercase tracking-wider">
+                <span>🚫</span>
+                <span>Location Alert: ${blockedUsers.length} Intern${blockedUsers.length > 1 ? 's' : ''} Blocked (GPS Turned Off While Timed In)</span>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              ${blockedUsers.map(u => `
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-rose-200 rounded-xl px-3 py-2 text-xs">
+                  <div>
+                    <span class="font-bold text-slate-900">${u.fullName}</span>
+                    <span class="font-mono text-[10px] text-slate-500">(${u.studentId})</span>
+                    <span class="text-rose-700 font-medium"> — ${u.locationBlockedReason || 'GPS/Location turned off'} (${u.locationBlockedAt || 'active shift'})</span>
+                  </div>
+                  <button type="button" onclick="adminUnblockStudentLocation(${u.id})" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold transition">
+                    Unblock Location
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else {
+          blockedAlertEl.classList.add('hidden');
+          blockedAlertEl.innerHTML = '';
+        }
+      }
+
+      const geo = sharedDb.geoSettings || {};
+      const geoToggle = document.getElementById('geo-enabled-toggle');
+      const geoSite = document.getElementById('geo-site-name');
+      const geoLat = document.getElementById('geo-lat-input');
+      const geoLng = document.getElementById('geo-lng-input');
+      const geoRad = document.getElementById('geo-radius-input');
+      if (!geoInputsInitialized && geoSite) {
+        if (geoToggle) geoToggle.checked = geo.enabled !== false;
+        geoSite.value = geo.siteName || 'CMDI OJT Site';
+        if (geoLat) geoLat.value = geo.latitude ?? '';
+        if (geoLng) geoLng.value = geo.longitude ?? '';
+        if (geoRad) geoRad.value = geo.radiusMeters || 150;
+        geoInputsInitialized = true;
+      }
+
+      const search = (document.getElementById('admin-search-input')?.value || '').toLowerCase();
+      const pendingExcuses = sharedDb.excuses.filter(e => e.status === 'Pending Review');
+      const qrVerifiedLogs = sharedDb.attendanceLogs.filter(l => l.status === 'Auto-Verified (QR)');
+
+      const kpiGrid = document.getElementById('admin-kpi-grid');
+      if (kpiGrid) {
+        kpiGrid.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Registered Interns</p>
+            <div class="flex items-baseline justify-between mt-1.5">
+              <span class="font-display text-2xl font-bold text-[#0F294A]">${sharedDb.users.length}</span>
+              <span class="text-[10px] font-semibold text-[#0F294A] bg-[#F8FAFC] border border-slate-200 px-2 py-0.5 rounded-full">1:1 Hardware Bound</span>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Auto-Verified QR Logs</p>
+            <div class="flex items-baseline justify-between mt-1.5">
+              <span class="font-display text-2xl font-bold text-[#059669]">${qrVerifiedLogs.length}</span>
+              <span class="text-[10px] font-semibold text-[#059669] bg-[#ECFDF5] px-2 py-0.5 rounded-full">Kiosk Verified</span>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pending Sick / Excuses</p>
+            <div class="flex items-baseline justify-between mt-1.5">
+              <span class="font-display text-2xl font-bold ${pendingExcuses.length > 0 ? 'text-amber-600' : 'text-slate-700'}">${pendingExcuses.length}</span>
+              <span class="text-[10px] font-medium text-slate-500">Absence Filings</span>
+            </div>
+          </div>
+        `;
+      }
+
+      const excuseBadge = document.getElementById('excuse-queue-badge');
+      if (excuseBadge) {
+        excuseBadge.textContent = `${pendingExcuses.length} Pending`;
+        excuseBadge.className = pendingExcuses.length > 0
+          ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800'
+          : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500';
+      }
+
+      const excuseTbody = document.getElementById('admin-excuses-tbody');
+      if (excuseTbody) {
+        excuseTbody.innerHTML = sharedDb.excuses.length
+          ? sharedDb.excuses.map(ex => {
+              const intern = sharedDb.users.find(u => u.id === ex.userId) || { fullName: 'Unknown', studentId: 'N/A' };
+              const actionCell = ex.status === 'Pending Review'
+                ? `
+                  <div class="flex items-center justify-end gap-1.5">
+                    <button type="button" onclick="handleAdminExcuseDecision(${ex.id}, 'Approved')" class="px-2.5 py-1 rounded-lg bg-[#059669] hover:bg-emerald-700 text-white text-[11px] font-semibold transition">
+                      Approve
+                    </button>
+                    <button type="button" onclick="handleAdminExcuseDecision(${ex.id}, 'Declined')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-[11px] font-semibold transition">
+                      Decline
+                    </button>
+                  </div>
+                `
+                : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                    ex.status === 'Approved' ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-rose-50 text-rose-700'
+                  }">${ex.status}</span>`;
+
+              return `
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-3.5">
+                    <p class="font-semibold text-slate-800">${intern.fullName}</p>
+                    <p class="text-[10px] text-slate-400">${ex.excuseDate} • ${ex.reasonType}</p>
+                  </td>
+                  <td class="py-3 px-3.5 text-slate-600 max-w-[260px]">
+                    <p class="truncate" title="${ex.details}">${ex.details}</p>
+                    ${ex.proofImage ? `<button type="button" onclick="openProofModal(${ex.id})" class="inline-flex items-center gap-1.5 mt-1 text-[10px] font-semibold text-blue-600 hover:underline cursor-pointer"><img src="${ex.proofImage}" alt="Proof" class="w-7 h-7 rounded object-cover border border-slate-200" /><span>View Proof Photo</span></button>` : '<span class="text-[10px] text-slate-400">No photo attached</span>'}
+                  </td>
+                  <td class="py-3 px-3.5 text-right">${actionCell}</td>
+                </tr>
+              `;
+            }).join('')
+          : `<tr><td colspan="3" class="py-5 px-4 text-center text-slate-400">No sick leave or excuse filings submitted.</td></tr>`;
+      }
+
+      const logsTbody = document.getElementById('admin-logs-tbody');
+      if (logsTbody) {
+        const sortedLogs = [...sharedDb.attendanceLogs].reverse().filter(l => {
+          const intern = sharedDb.users.find(u => u.id === l.userId);
+          if (!intern) return false;
+          if (!search) return true;
+          return (
+            intern.fullName.toLowerCase().includes(search) ||
+            intern.studentId.toLowerCase().includes(search) ||
+            (l.logDate || '').toLowerCase().includes(search)
+          );
+        });
+
+        logsTbody.innerHTML = sortedLogs.length
+          ? sortedLogs.map(log => {
+              const intern = sharedDb.users.find(u => u.id === log.userId) || { fullName: 'Unknown', studentId: '—', email: '' };
+              const badge = log.status === 'Auto-Verified (QR)'
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#ECFDF5] text-[#059669] border border-emerald-200/70">✓ Auto-Verified (QR)</span>`
+                : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-[#0F294A]">${log.status}</span>`;
+              const logGeoHtml = (log.geoLat != null && log.geoLng != null)
+                ? `<p class="text-[10px] text-slate-400 mt-0.5">${log.geoDist != null ? `${log.geoDist}m • ` : ''}<a href="https://www.google.com/maps?q=${log.geoLat},${log.geoLng}" target="_blank" rel="noopener" class="text-blue-600 hover:underline">Map (${log.geoLat}, ${log.geoLng})</a></p>`
+                : '';
+
+              return `
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-4">
+                    <p class="font-semibold text-slate-800">${intern.fullName} <span class="font-mono text-[10px] text-slate-400">(${intern.studentId})</span></p>
+                    <p class="text-[10px] text-slate-400">${intern.email}</p>
+                  </td>
+                  <td class="py-3 px-4 font-medium text-slate-700">${log.logDate}</td>
+                  <td class="py-3 px-4 font-mono text-[#059669] font-semibold">${log.timeIn || '—'}</td>
+                  <td class="py-3 px-4 font-mono text-[#0F294A] font-semibold">${log.timeOut || '<span class="text-amber-600">On Duty</span>'}</td>
+                  <td class="py-3 px-4 font-mono font-bold text-slate-800">${log.hoursRendered > 0 ? formatDuration(log.hoursRendered) : '—'}</td>
+                  <td class="py-3 px-4 font-mono text-[10px] text-slate-500">${log.verifiedDeviceId || '—'}</td>
+                  <td class="py-3 px-4">${badge}${logGeoHtml}</td>
+                </tr>
+              `;
+            }).join('')
+          : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No matching attendance records found.</td></tr>`;
+      }
+
+      const rosterTbody = document.getElementById('admin-roster-tbody');
+      if (rosterTbody) {
+        rosterTbody.innerHTML = sharedDb.users.map(u => {
+          const hrs = getUserTotalHours(u.id);
+          const pct = Math.min(100, Math.round((hrs / (u.requiredHours || 486)) * 100));
+          const deviceBadge = u.boundDeviceId
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 font-mono text-[10px] font-bold text-[#0F294A]">🔒 ${u.boundDeviceId}</span>`
+            : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 font-mono text-[10px] font-semibold text-amber-700">Unbound (Next Login)</span>`;
+
+          const blockedBanner = u.locationBlocked
+            ? `<div class="mb-1"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">🚫 BLOCKED: GPS Off (${u.locationBlockedAt || 'Shift'})</span></div>`
+            : '';
+
+          const loc = u.lastLocation;
+          const hasOpenShift = !!getUserOpenShiftToday(u.id);
+          let locationHtml = `${blockedBanner}<span class="text-[10px] text-slate-400">No GPS signal yet</span>`;
+          if (loc && loc.lat != null && loc.lng != null) {
+            let pill = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-[#0F294A]">● GPS Active</span>`;
+            if (loc.withinGeofence === true) {
+              pill = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#ECFDF5] text-[#059669] border border-emerald-200/70">● Near / Within Site (${loc.distanceMeters}m)</span>`;
+            } else if (loc.withinGeofence === false) {
+              const outsideLabel = hasOpenShift ? `● Timed In — Moved Outside Site (${loc.distanceMeters}m away)` : `● Outside Site (${loc.distanceMeters}m away)`;
+              pill = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">${outsideLabel}</span>`;
+            }
+            locationHtml = `
+              <div class="space-y-0.5">
+                ${blockedBanner}
+                ${pill}
+                <p class="font-mono text-[10px] text-slate-500">
+                  <a href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener" class="text-blue-600 hover:underline font-semibold">View Map</a>
+                  • ${loc.lat}, ${loc.lng}
+                </p>
+                <p class="text-[10px] text-slate-400">Updated ${loc.updatedAt || '—'}</p>
+              </div>
+            `;
+          }
+
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-3 px-4 font-mono font-semibold text-slate-700">${u.studentId}</td>
+              <td class="py-3 px-4">
+                <p class="font-semibold text-slate-900">${u.fullName}</p>
+                <p class="text-[10px] text-slate-500">${u.email}</p>
+              </td>
+              <td class="py-3 px-4">
+                ${deviceBadge}
+                <p class="text-[10px] text-slate-400 mt-0.5">${u.boundDeviceName || ''}</p>
+              </td>
+              <td class="py-3 px-4">${locationHtml}</td>
+              <td class="py-3 px-4">
+                <p class="font-medium text-slate-800">${u.department}</p>
+                <p class="text-[10px] text-slate-400">Sup: ${u.supervisor}</p>
+              </td>
+              <td class="py-3 px-4">
+                <div class="flex items-center justify-between text-[11px] font-mono mb-1">
+                  <span class="font-bold text-[#0F294A]">${formatDurationCompact(hrs)} / ${u.requiredHours}h</span>
+                  <span class="font-semibold text-[#059669]">${pct}%</span>
+                </div>
+                <div class="w-32 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-[#059669] rounded-full" style="width: ${pct}%"></div>
+                </div>
+              </td>
+              <td class="py-3 px-4 text-right space-y-1.5">
+                ${u.locationBlocked ? `
+                  <div>
+                    <button type="button" onclick="adminUnblockStudentLocation(${u.id})" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-semibold transition">
+                      Unblock Location
+                    </button>
+                  </div>
+                ` : ''}
+                <button type="button" onclick="adminResetUserDevice(${u.id})" title="Clear device lock so intern can bind a replacement phone" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[10px] font-semibold text-slate-600 transition">
+                  Bind to Active Phone / Reset
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function startLiveClocks() {
+      const tick = () => {
+        const now = new Date();
+        const kioskClock = document.getElementById('kiosk-live-clock');
+        if (kioskClock) {
+          const dateLabel = now.toLocaleDateString('en-US', {
+            timeZone: APP_TIME_ZONE,
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+          });
+          const timeLabel = now.toLocaleTimeString('en-US', {
+            timeZone: APP_TIME_ZONE,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+          });
+          kioskClock.textContent = `${dateLabel} • ${timeLabel}`;
+        }
+        if (sessionState.authenticated) {
+          updateQuickVerifyHelper();
+        }
+      };
+
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    async function restoreAdminSession() {
+      try {
+        const res = await fetch('/api/admin/session', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.ok && data.account) {
+            sessionState.authenticated = true;
+            sessionState.adminUser = { email: data.account.email, name: data.account.fullName };
+            saveSessionState();
+            await syncFromSharedDb();
+            return;
+          }
+        }
+      } catch (e) {}
+      sessionState.authenticated = false;
+      sessionState.adminUser = null;
+      saveSessionState();
+    }
+
+    const EYE_OPEN_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>';
+    const EYE_OFF_SVG = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" /><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" /><line x1="1" y1="1" x2="23" y2="23" /></svg>';
+
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input || !btn) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.setAttribute('title', show ? 'Hide password' : 'Show password');
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await restoreAdminSession();
+      renderRootShell();
+      startLiveClocks();
+    });
+  </script>
+  <!-- Proof Photo Lightbox Modal -->
+  <div id="proof-lightbox-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75" onclick="closeProofModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between gap-2">
+        <p id="proof-lightbox-meta" class="text-xs font-semibold text-[#0F294A] truncate">Proof Photo</p>
+        <button type="button" onclick="closeProofModal()" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">✕</button>
+      </div>
+      <img id="proof-lightbox-img" src="" alt="Proof of Absence" class="w-full max-h-[75vh] object-contain rounded-xl border border-slate-200 bg-slate-50" />
+    </div>
+  </div>
+</body>
+</html>
